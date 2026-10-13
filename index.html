@@ -249,9 +249,11 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .cl-btns button { flex: 1 1 0; width: auto; margin-top: 0; padding: 13px 0; border-radius: 2px; font-size: 14px; font-weight: 400; }
 .cl-btns .ghost { border: 1px solid var(--line); color: var(--muted); }
 .cl-btns { margin-top: 8px; }
+.addrow { display: flex; gap: 8px; margin-top: 9px; }
+.addrow .ghost { flex: 1 1 0; width: auto; margin-top: 0; }
 /* 구절·심필·단어 화면의 복사하기·고치기는 지우기와 같은 크기로 */
 .cl-btns .ghost[data-act^="copy"], .cl-btns .ghost[data-act^="edit"] { padding: 10px 0; font-size: 13px; }
-.del { border: 1px solid currentColor; border-radius: 2px; }
+.del { border: 1px solid #6B3A34; border-radius: 2px; }
 .cl-btns .ghost[data-act="hideChangelog"] { border-color: var(--paper); color: var(--paper); }
 .cl-btns .save { background: var(--paper); color: #1B2A2C; border: 1px solid var(--paper); }
 .guidemodal .mh { margin-bottom: 11px; }
@@ -413,7 +415,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .row { display: flex; gap: 9px; }
 .row > * { flex: 1; min-width: 0; }
 .save { width: 100%; background: var(--paper); color: #1B2A2C; font-weight: 700; padding: 14px; border-radius: 2px; margin-top: 6px; font-size: 15px; }
-.del { width: 100%; color: var(--alert); padding: 12px; font-size: 13.5px; margin-top: 9px; }
+.del { width: 100%; color: #E08A7A; padding: 12px; font-size: 13px; margin-top: 9px; }
 .ghost { border: 1px solid var(--line); color: var(--muted); padding: 10px; border-radius: 2px; font-size: 13px; width: 100%; margin-top: 8px; }
 #qText { font-family: 'BookkMyungjo','Gowun Batang','AppleMyungjo','Batang',serif; font-size: 16px; line-height: 1.62; }
 .star { position: relative; font-size: 26px; color: var(--line); padding: 0 3px; line-height: 1; }
@@ -3210,9 +3212,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<div class="notes-flat" style="margin-top:22px">' + bns.map(function (n) { return noteCard(n, { noDate: true }); }).join("") + "</div>";
     var bws = (state.words || []).filter(function (x) { return x.bookId === b.id; });
     h += bws.length ? '<div style="margin-top:22px">' + bws.map(wordCard).join("") + "</div>" : "";
-    h += '<button class="ghost" data-act="quoteFromBook" data-id="' + b.id + '">＋ 구절 옮기기</button>';
-    h += '<button class="ghost" data-act="noteFromBook" data-id="' + b.id + '">＋ 심필 적기</button>';
-    h += '<button class="ghost" data-act="wordFromBook" data-id="' + b.id + '">＋ 단어 모으기</button>';
+    h += '<div class="addrow">' +
+      '<button class="ghost" data-act="quoteFromBook" data-id="' + b.id + '">＋ 구절</button>' +
+      '<button class="ghost" data-act="noteFromBook" data-id="' + b.id + '">＋ 심필</button>' +
+      '<button class="ghost" data-act="wordFromBook" data-id="' + b.id + '">＋ 단어</button></div>';
     if (b.drawId && drawCache[b.drawId]) h += '<button class="ghost" data-act="saveBookDraw" data-id="' + b.id + '">그림 저장</button>';
     h += '<button class="ghost" data-act="editBook" data-id="' + b.id + '">책 정보 고치기</button>';
     h += '<button class="del" data-act="delBook" data-id="' + b.id + '">서가에서 지우기</button>';
