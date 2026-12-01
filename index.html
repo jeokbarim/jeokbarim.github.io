@@ -446,6 +446,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 20px; }
 .photo { padding: 0; border: none; background: none; display: block; }
 .photo img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 2px; }
+.pwrap { position: relative; }
+.pdel { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(12,36,39,0.78); color: var(--paper); border: none; padding: 0;
+  font-family: 'Pretendard', sans-serif; font-size: 15px; line-height: 1; }
+.qphotos { margin: 10px 0 0; }
 .photo-big { display: block; width: 100%; border-radius: 2px; margin-bottom: 16px; }
 .note-detail-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 12px; }
 .note-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 9px; }
@@ -677,6 +682,41 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       });
     }
     one(0);
+  }
+  // 구절 사진은 저장을 눌러야 서랍에 들어감. 그 전까지는 form 안에만 있음.
+  function qPhotoSrc(pid) {
+    return (form.photoData && form.photoData[pid]) || drawCache[pid] || "";
+  }
+  function qPhotoRender() {
+    var box = document.getElementById("qPhotoBox");
+    if (!box) return;
+    var list = form.photos || [];
+    var cnt = document.getElementById("qPhotoCount");
+    if (cnt) cnt.textContent = list.length;
+    box.innerHTML = list.map(function (pid) {
+      return '<div class="photo pwrap"><img src="' + qPhotoSrc(pid) + '" alt="">' +
+        '<button type="button" class="pdel" data-act="qPhotoDel" data-v="' + pid + '" aria-label="지우기">\u00d7</button></div>';
+    }).join("");
+  }
+  function qPhotoAdd(files) {
+    if (!files || !files.length) return;
+    if (!form.photos) form.photos = [];
+    if (!form.photoData) form.photoData = {};
+    var i = 0;
+    function one() {
+      if (i >= files.length) { qPhotoRender(); return; }
+      photoShrink(files[i], function (data) {
+        if (data) {
+          var pid = "p_" + uid();
+          form.photos.push(pid);
+          form.photoData[pid] = data;
+        }
+        i++;
+        qPhotoRender();
+        one();
+      });
+    }
+    one();
   }
   function photoDel(bookId, pid) {
     var b = bookOf(bookId);
@@ -1010,6 +1050,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     var h = '<button class="' + cls + '" data-act="openQuote" data-id="' + q.id + '">';
     h += '<div class="qt' + (opt.clamp ? " clamp" : "") + '">' + escKeepIndent(q.text) + "</div>";
     if (opt.clamp && q.text.length > 60) h += '<span class="more-hint">눌러서 전체 보기</span>';
+    if (!opt.clamp && !opt.noPhotos && q.photos && q.photos.length) {
+      var shots = q.photos.filter(function (pid) { return drawCache[pid]; });
+      if (shots.length) h += '<div class="photos qphotos">' + shots.map(function (pid) {
+        return '<span class="photo"><img src="' + drawCache[pid] + '" alt=""></span>';
+      }).join("") + "</div>";
+    }
     if (q.note) h += '<div class="qn">' + noteHtml(q.note) + "</div>";
     var meta = [];
     var sv = opt.src || srcOf(q);
@@ -1088,7 +1134,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.58.0";
+  var BUILD = "1.59.0";
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2660,6 +2706,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
   function quoteForm(q, presetBookId) {
     form = q ? JSON.parse(JSON.stringify(q)) : { id: null, bookId: presetBookId || null, tags: [], createdAt: today() };
+    form.photos = (q && q.photos) ? q.photos.slice() : [];
+    form.photoData = {};
+    form.photoGone = [];
     var whereInit = "";
     if (q) { whereInit = q.bookId ? ((bookOf(q.bookId) || {}).title || "") : (q.source || ""); }
     else if (presetBookId) { whereInit = (bookOf(presetBookId) || {}).title || ""; }
@@ -2674,10 +2723,15 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '<input type="text" id="qDate" readonly data-act="openCal" data-v="qDate" value="' + esc(dateLabel(form.createdAt)) + '">' +
       '<button type="button" class="datetype" data-act="dateType" data-v="qDate" aria-label="직접 입력"></button></div></div>';
     h += '<div class="f"><label>내 생각</label><textarea id="qNote" rows="4">' + esc(q ? q.note : "") + "</textarea></div>";
+    h += '<div class="sec sec-row" style="margin:0 0 9px">사진 <b id="qPhotoCount">' + (form.photos ? form.photos.length : 0) + "</b>" +
+      '<label class="addbtn mj" style="margin-left:auto;cursor:pointer">＋ 사진' +
+      '<input type="file" id="qPhotoIn" accept="image/*" multiple style="display:none"></label></div>';
+    h += '<div class="photos" id="qPhotoBox" style="margin-bottom:16px"></div>';
     h += '<button type="button" class="keepbtn' + (form.keep ? " on" : "") + '" data-act="keepToggle"><i>\u2605</i> 아낌</button>';
     h += '<div class="f tagwrap"><label>태그 (쉼표로 구분)</label><input id="qTags" autocomplete="off" value="' + esc(q && q.tags ? q.tags.join(", ") : "") + '"></div>';
     h += '<button class="save" data-act="saveQuote">저장</button>';
     openModal(q && q.id ? "구절 고치기" : "구절 옮겨 적기", h, "mj");
+    qPhotoRender();
     richInit("qText");
     restoreDraft("quote");
     markDraftBase();
@@ -2810,7 +2864,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
 
   function quoteDetail(q) {
-    var h = quoteCard(q, 0, { flat: true });
+    var h = quoteCard(q, 0, { flat: true, noPhotos: true });
+    var shots2 = (q.photos || []).filter(function (pid) { return drawCache[pid]; });
+    if (shots2.length) {
+      h += '<div class="photos" style="margin:12px 0 4px">' + shots2.map(function (pid) {
+        return '<button class="photo" data-act="viewPhoto" data-v="' + pid + '"><img src="' + drawCache[pid] + '" alt=""></button>';
+      }).join("") + "</div>";
+    }
     if (q.tags && q.tags.length) {
       h += '<div class="tags" style="margin:12px 0 4px">' + q.tags.map(function (t) {
         return '<button class="tag dark" data-act="tag" data-v="' + esc(t) + '">' + esc(t) + "</button>";
@@ -3096,6 +3156,15 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         var fb = document.getElementById("body");
         if (fb) fb.scrollTop = 0;
         break;
+      case "qPhotoDel":
+        form.photos = (form.photos || []).filter(function (x) { return x !== v; });
+        if (form.photoData && form.photoData[v]) delete form.photoData[v];
+        else (form.photoGone = form.photoGone || []).push(v);
+        qPhotoRender();
+        break;
+      case "viewPhoto":
+        if (drawCache[v]) openModal("사진", '<img class="photo-big" src="' + drawCache[v] + '" alt="">');
+        break;
       case "openPhoto":
         var pBook = id, pId = v;
         if (drawCache[pId]) {
@@ -3280,6 +3349,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         break;
       case "delQuote":
         if (t.dataset.armed) {
+          var dq = quoteOf(id);
+          if (dq && dq.photos) dq.photos.forEach(function (pid) { drawStoreDel(pid); });
           state.quotes = state.quotes.filter(function (x) { return x.id !== id; });
           persist(); closeModal(); render();
         } else {
@@ -3300,11 +3371,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       case "saveSelf": saveSelf(); break;
       case "exportJson":
         var pn = 0, pb = 0;
-        state.books.forEach(function (b) {
-          (b.photos || []).forEach(function (pid) {
-            if (drawCache[pid]) { pn++; pb += drawCache[pid].length; }
-          });
-        });
+        for (var pk in drawCache) if (drawCache.hasOwnProperty(pk) && pk.indexOf("p_") === 0) {
+          pn++; pb += drawCache[pk].length;
+        }
         if (pn) {
           var hb = '<p class="rc-warn" style="margin-top:0">사진 ' + pn + "장이 있어. 같이 담으면 파일이 " +
             Math.round(pb / 1048576 * 10) / 10 + "MB쯤 무거워져.</p>";
@@ -3482,7 +3551,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     draftDrop("quote"); draftKind = null; draftBase = null;
     devLog("구절 저장 시도");
     var text = trimEnd(htmlToBold(document.getElementById(richId)));
-    if (!text.trim()) { toast("구절이 비었어"); return; }
+    if (!text.trim() && !(form.photos && form.photos.length)) { toast("구절이 비었어"); return; }
     var where = document.getElementById("qWhere").value.trim();
     var matched = null;
     state.books.forEach(function (b) { if (b.title === where) matched = b; });
@@ -3496,8 +3565,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       savedAt: form.savedAt || new Date().toISOString(),
       note: trimEnd(document.getElementById("qNote").value),
       tags: parseTags(document.getElementById("qTags").value),
-      keep: !!form.keep
+      keep: !!form.keep,
+      photos: (form.photos || []).slice()
     };
+    (form.photos || []).forEach(function (pid) {
+      if (form.photoData && form.photoData[pid]) drawStorePut(pid, form.photoData[pid]);
+    });
+    (form.photoGone || []).forEach(function (pid) { drawStoreDel(pid); });
     if (form.id) {
       state.quotes = state.quotes.map(function (x) { return x.id === q.id ? q : x; });
     } else {
@@ -3571,6 +3645,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 
   document.addEventListener("change", function (e) {
     var input = e.target;
+    if (input && input.id === "qPhotoIn") {
+      if (input.files && input.files.length) qPhotoAdd(input.files);
+      try { input.value = ""; } catch (e8) {}
+      return;
+    }
     if (input && input.id === "photoIn") {
       var bid = input.dataset.book;
       var fs2 = input.files;
