@@ -451,9 +451,24 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   background: rgba(12,36,39,0.78); color: var(--paper); border: none; padding: 0;
   font-family: 'Pretendard', sans-serif; font-size: 15px; line-height: 1; }
 .qphotos { margin: 10px 0 0; }
+.qt:empty + .qphotos { margin-top: 0; } /* 글 없이 사진만 있는 구절은 위 여백을 옆 여백과 맞춤 */
 /* 필사 탭 목록과 필사 쓰기 미리보기: 사진을 자르지 않고 원본 비율로, 한 줄에 한 장씩 */
 .photos.orig { grid-template-columns: 1fr; }
 .photos.orig .photo img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+/* 한 번에 같이 올린 사진들: 한 상자 안에서 옆으로 밀어 넘기기 */
+/* 브라우저 가로 스크롤은 세게 밀면 여러 장을 건너뛰어서, 손가락 움직임을 직접 읽어 한 번에 한 장씩만 옮김.
+   세로로 미는 건(화면 내리기) 그대로 브라우저가 처리 */
+.pslide { overflow: hidden; touch-action: pan-y; }
+.pslide-track { display: flex; align-items: center; transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.pslide-track.dragging { transition: none; }
+.pslide-track > .photo { flex: 0 0 100%; min-width: 0; }
+.pslide img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; }
+.pdots { display: flex; justify-content: center; margin-top: 1px; }
+.pdots i { display: block; width: 5px; height: 5px; padding: 6px 3px; box-sizing: content-box; background-clip: content-box;
+  border-radius: 50%; background-color: rgba(34,40,42,0.22); transition: background-color 0.2s; cursor: pointer; }
+.pdots i.on { background-color: #22282A; }
+#qPhotoBox .pdots i { background-color: rgba(242,235,222,0.28); }
+#qPhotoBox .pdots i.on { background-color: var(--paper); }
 .photo-big { display: block; width: 100%; border-radius: 2px; margin-bottom: 16px; }
 .note-detail-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 12px; }
 .note-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 9px; }
@@ -513,7 +528,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   var KEY = "jeokbarim-v2";
   var STATUS = { reading: "읽는 중", done: "완독", paused: "덮어둠" };
   var state = { books: [], quotes: [], notes: [] };
-  var tab = "shelf", filter = "all", sortMode = "recent", qSortMode = "recent", nSortMode = "recent", query = "", shuffleSeed = null, dailyExpanded = false, dailyMore = false, bqSortMode = "add", qKeep = false, nKeep = false, guideOpen = false, devOpen = false, consoleOpen = false, backToBook = null, backToBookBottom = false, storageOk = true;
+  var tab = "shelf", filter = "all", sortMode = "recent", qSortMode = "recent", nSortMode = "recent", query = "", shuffleSeed = null, dailyExpanded = false, dailyMore = false, bqSortMode = "add", qKeep = false, nKeep = false, guideOpen = false, devOpen = false, consoleOpen = false, backToBook = null, backToBookBottom = false, backToBookScroll = 0, storageOk = true;
 
   /* ── 저장 ── */
   function load() {
@@ -669,6 +684,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   function photoAdd(bookId, files, done) {
     var b = bookOf(bookId);
     if (!b || !files || !files.length) { if (done) done(); return; }
+    files = Array.prototype.slice.call(files); // 위 qPhotoAdd와 같은 이유
     if (!b.photos) b.photos = [];
     var left = files.length;
     function one(i) {
@@ -686,6 +702,28 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     }
     one(0);
   }
+  /* 사진 묶음: 한 번에 같이 고른 사진들은 photoGroup에 같은 표를 붙여 둠 (사진 id → 묶음 id).
+     표가 같은 사진이 이어져 있으면 한 상자(옆으로 넘기기)로, 표가 없으면 한 장씩 따로. */
+  function photoRuns(list, grp) {
+    var runs = [];
+    grp = grp || {};
+    (list || []).forEach(function (pid) {
+      var g = grp[pid], last = runs[runs.length - 1];
+      if (g && last && last.g === g) last.ids.push(pid);
+      else runs.push({ g: g || null, ids: [pid] });
+    });
+    return runs;
+  }
+  function slideHtml(items) {
+    if (items.length === 1) return items[0];
+    var dots = items.map(function (x, k) { return k ? "<i></i>" : '<i class="on"></i>'; }).join("");
+    return '<div class="pslide"><div class="pslide-track">' + items.join("") + '</div><div class="pdots">' + dots + "</div></div>";
+  }
+  function groupOf(list, grp) {
+    var out = {}, n = 0;
+    (list || []).forEach(function (pid) { if (grp && grp[pid]) { out[pid] = grp[pid]; n++; } });
+    return n ? out : undefined;
+  }
   // 구절 사진은 저장을 눌러야 서랍에 들어감. 그 전까지는 form 안에만 있음.
   function qPhotoSrc(pid) {
     return (form.photoData && form.photoData[pid]) || drawCache[pid] || "";
@@ -696,15 +734,21 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     var list = form.photos || [];
     var cnt = document.getElementById("qPhotoCount");
     if (cnt) cnt.textContent = list.length;
-    box.innerHTML = list.map(function (pid) {
-      return '<div class="photo pwrap"><img src="' + qPhotoSrc(pid) + '" alt="">' +
-        '<button type="button" class="pdel" data-act="qPhotoDel" data-v="' + pid + '" aria-label="지우기">\u00d7</button></div>';
+    box.innerHTML = photoRuns(list, form.photoGroup).map(function (r) {
+      return slideHtml(r.ids.map(function (pid) {
+        return '<div class="photo pwrap"><img src="' + qPhotoSrc(pid) + '" alt="">' +
+          '<button type="button" class="pdel" data-act="qPhotoDel" data-v="' + pid + '" aria-label="지우기">\u00d7</button></div>';
+      }));
     }).join("");
   }
   function qPhotoAdd(files) {
     if (!files || !files.length) return;
+    // 고른 파일 목록을 먼저 따로 옮겨 둠. 크롬은 input을 비우는 순간 원래 목록도 비워서 둘째 장부터 사라졌음
+    files = Array.prototype.slice.call(files);
     if (!form.photos) form.photos = [];
     if (!form.photoData) form.photoData = {};
+    if (!form.photoGroup) form.photoGroup = {};
+    var gid = files.length > 1 ? "g_" + uid() : null;
     var i = 0;
     function one() {
       if (i >= files.length) { qPhotoRender(); return; }
@@ -713,6 +757,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
           var pid = "p_" + uid();
           form.photos.push(pid);
           form.photoData[pid] = data;
+          if (gid) form.photoGroup[pid] = gid;
         }
         i++;
         qPhotoRender();
@@ -1055,8 +1100,14 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (opt.clamp && q.text.length > 60) h += '<span class="more-hint">눌러서 전체 보기</span>';
     if (!opt.clamp && !opt.noPhotos && q.photos && q.photos.length) {
       var shots = q.photos.filter(function (pid) { return drawCache[pid]; });
-      if (shots.length) h += '<div class="photos qphotos' + (opt.orig ? ' orig' : '') + '">' + shots.map(function (pid) {
-        return '<span class="photo"><img src="' + drawCache[pid] + '" alt=""></span>';
+      if (shots.length && opt.orig) {
+        h += '<div class="photos qphotos orig">' + photoRuns(shots, q.photoGroup).map(function (r) {
+          return slideHtml(r.ids.map(function (pid) {
+            return '<span class="photo"><img src="' + drawCache[pid] + '" alt=""></span>';
+          }));
+        }).join("") + "</div>";
+      } else if (shots.length) h += '<div class="photos qphotos">' + shots.map(function (pid) {
+        return '<span class="photo"' + (opt.zoom ? ' data-act="viewPhoto" data-v="' + pid + '"' : "") + '><img src="' + drawCache[pid] + '" alt=""></span>';
       }).join("") + "</div>";
     }
     if (q.note) h += '<div class="qn">' + noteHtml(q.note) + "</div>";
@@ -2089,7 +2140,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 
     function canStart(target) {
       if (modal.scrollTop > 0) return false;
-      if (target.closest("textarea, input, select, .wherelist, canvas, .drawpanel, .rich, .calpop, .datewrap")) return false;
+      if (target.closest("textarea, input, select, .wherelist, canvas, .drawpanel, .rich, .calpop, .datewrap, .pslide")) return false;
       return true;
     }
     function begin(y) {
@@ -2149,15 +2200,25 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     // 창을 닫으면 '지금 열린 창' 기록도 비움. 안 비우면 책 상세를 한 번 본 뒤
     // 필사 탭에서 연 구절을 닫을 때도 책 화면으로 돌아감.
     modalKind = "";
+    var keepTop = backToBookScroll;
+    backToBookScroll = 0;
     if (back) {
       var toBottom = backToBookBottom;
       backToBookBottom = false;
       var bk = bookOf(back);
       if (bk) {
         bookDetail(bk);
-        if (toBottom) {
-          var mm = mroot.querySelector(".modal");
-          if (mm) mm.scrollTop = mm.scrollHeight;
+        var mm = mroot.querySelector(".modal");
+        if (mm && toBottom) mm.scrollTop = mm.scrollHeight;
+        else if (mm && keepTop) {
+          // 구절 열기 전에 보던 자리로 돌아감.
+          // 그림이 늦게 그려져서 처음엔 끝까지 못 내려갔으면, 그사이 손대지 않았을 때만 다시 맞춤
+          var last = -1;
+          var putBack = function () { mm.scrollTop = keepTop; last = mm.scrollTop; };
+          putBack();
+          Array.prototype.forEach.call(mm.querySelectorAll("img"), function (im) {
+            if (!im.complete) im.addEventListener("load", function () { if (mm.scrollTop === last && last < keepTop) putBack(); });
+          });
         }
         return;
       }
@@ -2798,6 +2859,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
   function bookDetail(b) {
     backToBook = null;
+    backToBookScroll = 0;
     function byAdded(a, c) {
       if (a.createdAt !== c.createdAt) return a.createdAt < c.createdAt ? -1 : 1;
       return ts(a) - ts(c);
@@ -2870,13 +2932,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
 
   function quoteDetail(q) {
-    var h = quoteCard(q, 0, { flat: true, noPhotos: true });
-    var shots2 = (q.photos || []).filter(function (pid) { return drawCache[pid]; });
-    if (shots2.length) {
-      h += '<div class="photos" style="margin:12px 0 4px">' + shots2.map(function (pid) {
-        return '<button class="photo" data-act="viewPhoto" data-v="' + pid + '"><img src="' + drawCache[pid] + '" alt=""></button>';
-      }).join("") + "</div>";
-    }
+    // 사진도 구절 상자 안에 넣음 (날짜는 맨 아래). 사진을 누르면 크게 보기
+    var h = quoteCard(q, 0, { flat: true, zoom: true });
     if (q.tags && q.tags.length) {
       h += '<div class="tags" style="margin:12px 0 4px">' + q.tags.map(function (t) {
         return '<button class="tag dark" data-act="tag" data-v="' + esc(t) + '">' + esc(t) + "</button>";
@@ -3139,10 +3196,17 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       case "editNote": noteForm(noteOf(id)); break;
       case "openBook": bookDetail(bookOf(id)); break;
       case "openQuote":
+        // 이미 구절 상세가 떠 있으면(그 안의 구절 상자를 누른 것) 다시 열지 않음.
+        // 다시 열면 책에서 왔다는 기록과 보던 자리가 지워짐
+        if (modalKind === "quote") break;
         var qq = quoteOf(id);
         var inBook = (modalKind === "book" && qq && qq.bookId) ? qq.bookId : null;
+        // 책 상세에서 열었으면, 닫고 돌아올 자리를 기억해 둠
+        var bookModal = inBook ? mroot.querySelector(".modal") : null;
+        var bookTop = bookModal ? bookModal.scrollTop : 0;
         quoteDetail(qq);
         backToBook = inBook;
+        backToBookScroll = inBook ? bookTop : 0;
         break;
       case "doRestoreAnyway":
         if (pendingRestore) {
@@ -3572,7 +3636,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       note: trimEnd(document.getElementById("qNote").value),
       tags: parseTags(document.getElementById("qTags").value),
       keep: !!form.keep,
-      photos: (form.photos || []).slice()
+      photos: (form.photos || []).slice(),
+      photoGroup: groupOf(form.photos, form.photoGroup)
     };
     (form.photos || []).forEach(function (pid) {
       if (form.photoData && form.photoData[pid]) drawStorePut(pid, form.photoData[pid]);
@@ -3648,6 +3713,84 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     r.onerror = function () { toast("이 파일은 읽을 수 없어"); if (done) done(); };
     r.readAsText(f);
   }
+
+  /* ── 사진 상자 넘기기 ──
+     한 번 밀면 세게 밀든 길게 밀든 딱 한 장만. 손가락·마우스 끌기·트랙패드 옆 쓸기·점 누르기 */
+  var slideSwipedAt = 0, sw = null, wheelLock = null;
+  function slideGo(sl, i) {
+    var tr = sl.querySelector(".pslide-track");
+    var n = tr ? tr.children.length : 0;
+    if (!n) return;
+    i = Math.max(0, Math.min(n - 1, i));
+    sl.dataset.i = i;
+    tr.style.transform = "translateX(" + (-100 * i) + "%)";
+    var dots = sl.querySelectorAll(".pdots i");
+    for (var j = 0; j < dots.length; j++) dots[j].className = j === i ? "on" : "";
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var sl = e.target.closest && e.target.closest(".pslide");
+    if (!sl || e.target.closest(".pdel, .pdots")) return;
+    var tr = sl.querySelector(".pslide-track");
+    if (!tr || tr.children.length < 2) return;
+    sw = { sl: sl, tr: tr, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, dir: null, w: sl.clientWidth || 1 };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.dir) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      // 처음 움직인 방향으로 정함. 세로면 화면 내리기라 놓아 줌
+      if (Math.abs(dy) >= Math.abs(dx)) { sw = null; return; }
+      sw.dir = "x";
+      sw.tr.classList.add("dragging");
+      try { sw.sl.setPointerCapture(e.pointerId); } catch (er) {}
+    }
+    var i = +sw.sl.dataset.i || 0, n = sw.tr.children.length;
+    if ((i === 0 && dx > 0) || (i === n - 1 && dx < 0)) dx = dx / 3; // 첫 장·끝 장에서는 뻑뻑하게
+    sw.dx = dx;
+    sw.tr.style.transform = "translateX(calc(" + (-100 * i) + "% + " + dx + "px))";
+  });
+  function swipeEnd(e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    var s = sw; sw = null;
+    if (s.dir !== "x") return;
+    s.tr.classList.remove("dragging");
+    var i = +s.sl.dataset.i || 0;
+    // 폭의 1/6 넘게 밀었거나, 짧아도 휙 밀었으면 옆 장으로. 그래도 한 장까지만
+    var flick = Math.abs(s.dx) > 25 && Date.now() - s.t < 300;
+    if (s.dx < -s.w / 6 || (flick && s.dx < 0)) i++;
+    else if (s.dx > s.w / 6 || (flick && s.dx > 0)) i--;
+    slideGo(s.sl, i);
+    slideSwipedAt = Date.now();
+  }
+  document.addEventListener("pointerup", swipeEnd);
+  document.addEventListener("pointercancel", swipeEnd);
+  // 밀고 손을 뗄 때 따라오는 '누름'은 무시 (구절이 열리지 않게). 점을 누르면 그 장으로
+  document.addEventListener("click", function (e) {
+    var t = e.target, sl = t && t.closest && t.closest(".pslide");
+    if (!sl) return;
+    if (Date.now() - slideSwipedAt < 400) { e.preventDefault(); e.stopPropagation(); return; }
+    var dots = t.parentNode && t.parentNode.classList && t.parentNode.classList.contains("pdots") ? t.parentNode : null;
+    if (dots) {
+      e.preventDefault(); e.stopPropagation();
+      slideGo(sl, Array.prototype.indexOf.call(dots.children, t));
+    }
+  }, true);
+  // 맥 트랙패드로 옆으로 쓸 때도 한 번 쓸면 한 장
+  document.addEventListener("wheel", function (e) {
+    var sl = e.target.closest && e.target.closest(".pslide");
+    if (!sl || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    var wasLocked = !!wheelLock;
+    clearTimeout(wheelLock);
+    wheelLock = setTimeout(function () { wheelLock = null; }, 220);
+    if (wasLocked || Math.abs(e.deltaX) < 4) return;
+    slideGo(sl, (+sl.dataset.i || 0) + (e.deltaX > 0 ? 1 : -1));
+  }, { passive: false });
+  document.addEventListener("dragstart", function (e) {
+    if (e.target.closest && e.target.closest(".pslide")) e.preventDefault();
+  });
 
   document.addEventListener("change", function (e) {
     var input = e.target;
