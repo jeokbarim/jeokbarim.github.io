@@ -451,6 +451,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   background: rgba(12,36,39,0.78); color: var(--paper); border: none; padding: 0;
   font-family: 'Pretendard', sans-serif; font-size: 15px; line-height: 1; }
 .qphotos { margin: 10px 0 0; }
+/* 필사 탭 목록과 필사 쓰기 미리보기: 사진을 자르지 않고 원본 비율로, 한 줄에 한 장씩 */
+.photos.orig { grid-template-columns: 1fr; }
+.photos.orig .photo img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
 .photo-big { display: block; width: 100%; border-radius: 2px; margin-bottom: 16px; }
 .note-detail-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 12px; }
 .note-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 9px; }
@@ -1052,7 +1055,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (opt.clamp && q.text.length > 60) h += '<span class="more-hint">눌러서 전체 보기</span>';
     if (!opt.clamp && !opt.noPhotos && q.photos && q.photos.length) {
       var shots = q.photos.filter(function (pid) { return drawCache[pid]; });
-      if (shots.length) h += '<div class="photos qphotos">' + shots.map(function (pid) {
+      if (shots.length) h += '<div class="photos qphotos' + (opt.orig ? ' orig' : '') + '">' + shots.map(function (pid) {
         return '<span class="photo"><img src="' + drawCache[pid] + '" alt=""></span>';
       }).join("") + "</div>";
     }
@@ -1296,7 +1299,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         }
         return qRecent(a, b);
       });
-      h += sorted.length ? sorted.map(function (q, i) { return quoteCard(q, i); }).join("")
+      h += sorted.length ? sorted.map(function (q, i) { return quoteCard(q, i, { orig: true }); }).join("")
         : '<div class="empty mj"><b>휑•••</b></div>';
       if (sorted.length > 4) h += '<button class="scrollBottomBtn inbody" data-act="scrollBody" aria-label="맨 아래로">↓</button>';
     } else if (tab === "simpil") {
@@ -2143,6 +2146,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     backToBook = null;
     mroot.innerHTML = "";
     form = {};
+    // 창을 닫으면 '지금 열린 창' 기록도 비움. 안 비우면 책 상세를 한 번 본 뒤
+    // 필사 탭에서 연 구절을 닫을 때도 책 화면으로 돌아감.
+    modalKind = "";
     if (back) {
       var toBottom = backToBookBottom;
       backToBookBottom = false;
@@ -2726,7 +2732,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<div class="sec sec-row" style="margin:0 0 9px">사진 <b id="qPhotoCount">' + (form.photos ? form.photos.length : 0) + "</b>" +
       '<label class="addbtn mj" style="margin-left:auto;cursor:pointer">＋ 사진' +
       '<input type="file" id="qPhotoIn" accept="image/*" multiple style="display:none"></label></div>';
-    h += '<div class="photos" id="qPhotoBox" style="margin-bottom:16px"></div>';
+    h += '<div class="photos orig" id="qPhotoBox" style="margin-bottom:16px"></div>';
     h += '<button type="button" class="keepbtn' + (form.keep ? " on" : "") + '" data-act="keepToggle"><i>\u2605</i> 아낌</button>';
     h += '<div class="f tagwrap"><label>태그 (쉼표로 구분)</label><input id="qTags" autocomplete="off" value="' + esc(q && q.tags ? q.tags.join(", ") : "") + '"></div>';
     h += '<button class="save" data-act="saveQuote">저장</button>';
