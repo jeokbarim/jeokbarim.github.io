@@ -177,6 +177,11 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .cover-s { flex: none; width: 46px; height: 67px; object-fit: cover; border-radius: 2px; background: var(--line); }
 .cover-l { display: block; width: 120px; height: auto; border-radius: 2px; margin: -4px 0 14px; background: var(--line); }
 .bkwrap { position: relative; }
+.cover-row { display: flex; gap: 14px; align-items: flex-start; margin: -4px 0 14px; }
+.cover-row .cover-l { flex: none; margin: 0; }
+.cover-row .cover-info { flex: 1; min-width: 0; padding-top: 2px; }
+.cover-row .cover-info > div:first-child { margin-top: 0 !important; }
+.cover-row .cover-info > div:last-child { margin-bottom: 0 !important; }
 .bklist { position: absolute; left: 0; right: 0; top: 100%; z-index: 60; margin-top: 4px; max-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--paper); border-radius: 2px; box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
 .bklist button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px 12px; font-size: 13px; color: var(--paper); border-bottom: 1px solid var(--line); }
 .bklist button:last-child { border-bottom: none; }
@@ -1587,7 +1592,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.61.1";
+  var BUILD = "1.62.1";
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3446,7 +3451,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       return byAdded(a, c);
     });
     var h = "";
-    if (b.cover) h += coverImg(b.cover, "cover-l");
+    // 표지와 감상이 둘 다 있으면 감상을 표지 오른쪽에 (1.62.0)
+    var reviewHtml = b.review ? '<div class="bk-review" style="font-size:14.5px;line-height:1.85;border-left:2px solid var(--paper);padding-left:13px;margin-bottom:20px">' +
+      b.review.replace(/\r/g, "").split("\n").map(function (line) {
+        return '<div class="review-line">' + escKeepIndent(line) + "</div>";
+      }).join("") + "</div>" : "";
+    // 표지가 있으면 오른쪽에 지은이·별점·날짜·태그를 두고, 감상은 그 아래 넓은 폭으로 (1.62.1)
+    if (b.cover) h += '<div class="cover-row">' + coverImg(b.cover, "cover-l") + '<div class="cover-info">';
     if (b.author) h += '<div style="color:var(--paper);font-size:13.5px;margin:-10px 0 12px">' + esc(b.author) + "</div>";
     h += '<div class="meta" style="margin-bottom:16px"><span class="st" style="color:var(--muted)">' + STATUS[b.status] + "</span>";
     var sd = starsDisplay(b.rating);
@@ -3460,12 +3471,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         return '<button class="tag dark" data-act="tag" data-back="book" data-id="' + b.id + '" data-v="' + esc(t) + '">' + esc(t) + "</button>";
       }).join("") + "</div>";
     }
-    if (b.review) {
-      h += '<div style="font-size:14.5px;line-height:1.85;border-left:2px solid var(--paper);padding-left:13px;margin-bottom:20px">' +
-        b.review.replace(/\r/g, "").split("\n").map(function (line) {
-          return '<div class="review-line">' + escKeepIndent(line) + "</div>";
-        }).join("") + "</div>";
-    }
+    if (b.cover) h += "</div></div>";
+    h += reviewHtml;
     if (b.song) {
       h += '<div class="extra"><div class="extra-l">어울리는 노래</div><div class="extra-b">' +
         escKeepIndent(b.song) + "</div></div>";
