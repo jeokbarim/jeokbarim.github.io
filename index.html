@@ -1499,6 +1499,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '<button class="ghost" data-act="editWord" data-id="' + w.id + '">고치기</button></div>';
     h += '<button class="del" data-act="delWord" data-id="' + w.id + '">지우기</button>';
     openModal("단어", h, "hs");
+    addEditPencil("editWord", w.id);
   }
   function wordForm(w) {
     form = w ? JSON.parse(JSON.stringify(w)) : {};
@@ -1594,11 +1595,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.62.2";
+  var BUILD = "1.63.0";
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
-    "\u00b7 상단 \u203b 누르면 일러두기가 떠."
+    "1. 이제 책을 검색하고 표지를 달 수 있어!",
+    "2. 모든 상세 화면 오른쪽 위에 연필 모양 수정 아이콘이 있어.",
+    "3. 필사 탭에서 구절을 등록할 때 사진을 첨부할 수 있어. 여러 장을 올리면 넘겨서 볼 수 있어."
   ];
   var DAILY_KEY = "jeokbarim-daily-pick";
   function pickDailyQuote(forceNew) {
@@ -3419,6 +3422,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<button class="del" data-act="delNote" data-id="' + n.id + '">지우기</button>';
     openModal("심필", h, "kb");
     modalKind = "note";
+    addEditPencil("editNote", n.id);
   }
 
   // 쪽 순으로 놓을 때 쓰는 자리값
@@ -3518,10 +3522,15 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (qs.length + bns.length + bws.length > 3) h += '<button class="scrollBottomBtn" data-act="scrollBottom" aria-label="맨 아래로">↓</button>';
     openModal(b.title, h);
     modalKind = "book";
-    // 오른쪽 위 × 옆에 연필(고치기) — 맨 아래까지 안 내려도 고칠 수 있게 (1.62.2)
+    addEditPencil("editBook", b.id);
+  }
+  // 상세 화면 오른쪽 위 × 옆에 연필(고치기) — 맨 아래까지 안 내려도 고칠 수 있게 (1.62.2, 1.63.0에서 모든 상세 화면으로)
+  // 서체에 ✎가 있는지 몰라서 글자 대신 직접 그림
+  function addEditPencil(act, id) {
     var mx = mroot.querySelector(".mh .x");
-    if (mx) mx.insertAdjacentHTML("beforebegin",
-      '<button class="x mh-edit" data-act="editBook" data-id="' + b.id + '" aria-label="책 정보 고치기">' +
+    if (!mx) return;
+    mx.insertAdjacentHTML("beforebegin",
+      '<button class="x mh-edit" data-act="' + act + '" data-id="' + id + '" aria-label="고치기">' +
       '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>');
   }
@@ -3540,6 +3549,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<button class="del" data-act="delQuote" data-id="' + q.id + '">지우기</button>';
     openModal("구절", h, "mj");
     modalKind = "quote";
+    addEditPencil("editQuote", q.id);
   }
 
   /* ── 내보내기 ── */
