@@ -583,6 +583,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 /* 필사 탭 목록과 필사 쓰기 미리보기: 사진을 자르지 않고 원본 비율로, 한 줄에 한 장씩 */
 .photos.orig { grid-template-columns: 1fr; }
 .photos.orig .photo img { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+/* 세로로 긴 사진은 원본 비율 그대로 높이 360px까지만 (1.63.1) */
+.photos.orig .photo img { width: auto; max-width: 100%; max-height: 360px; margin: 0 auto; }
 /* 한 번에 같이 올린 사진들: 한 상자 안에서 옆으로 밀어 넘기기 */
 /* 브라우저 가로 스크롤은 세게 밀면 여러 장을 건너뛰어서, 손가락 움직임을 직접 읽어 한 번에 한 장씩만 옮김.
    세로로 미는 건(화면 내리기) 그대로 브라우저가 처리 */
@@ -598,6 +600,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 #qPhotoBox .pdots i { background-color: rgba(242,235,222,0.28); }
 #qPhotoBox .pdots i.on { background-color: var(--paper); }
 .photo-big { display: block; width: 100%; border-radius: 2px; margin-bottom: 16px; }
+.photo-big { width: auto; max-width: 100%; max-height: 72vh; max-height: 72svh; margin-left: auto; margin-right: auto; }
 .note-detail-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 12px; }
 .note-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 1px; margin-bottom: 9px; }
 .note-grid .note-d { margin-top: 6px; color: var(--paper); }
@@ -1595,7 +1598,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.63.0";
+  var BUILD = "1.63.1";
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
