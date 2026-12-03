@@ -386,6 +386,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 /* 업데이트 안내창(center)만 제목 아래 구분선 */
 .modal.center .mh { border-bottom: 1px solid var(--line); padding-bottom: 13px; }
 .x { color: var(--muted); font-size: 23px; padding: 2px 6px; line-height: 1; flex: 0 0 auto; }
+.mh .mh-edit { margin-left: auto; margin-right: -6px; margin-top: -2px; padding: 4px 6px; }
+.mh .mh-edit svg { display: block; }
 .restore-cmp { font-size: 12.5px; color: var(--paper); margin-bottom: 4px; }
 .restore-cmp .rc-row { display: flex; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .restore-cmp .rc-row:last-child { border-bottom: none; }
@@ -1592,7 +1594,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.62.1";
+  var BUILD = "1.62.2";
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3516,6 +3518,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (qs.length + bns.length + bws.length > 3) h += '<button class="scrollBottomBtn" data-act="scrollBottom" aria-label="맨 아래로">↓</button>';
     openModal(b.title, h);
     modalKind = "book";
+    // 오른쪽 위 × 옆에 연필(고치기) — 맨 아래까지 안 내려도 고칠 수 있게 (1.62.2)
+    var mx = mroot.querySelector(".mh .x");
+    if (mx) mx.insertAdjacentHTML("beforebegin",
+      '<button class="x mh-edit" data-act="editBook" data-id="' + b.id + '" aria-label="책 정보 고치기">' +
+      '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>');
   }
 
   function quoteDetail(q) {
