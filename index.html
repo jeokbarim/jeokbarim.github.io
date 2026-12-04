@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.8">
+<meta name="jb-build" content="1.65.14">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1606,12 +1606,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.8"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.14"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
     "1. 이제 책을 검색하고 표지를 달 수 있어!",
-    "2. 로그인으로 기기 간 자동 연동이 가능해졌어.",
+    "2. 로그인으로 기기 간 연동이 가능해졌어.",
     "3. 필사 탭에서 구절을 등록할 때 사진을 첨부할 수 있어. 여러 장을 올리면 넘겨서 볼 수 있어."
   ];
   var DAILY_KEY = "jeokbarim-daily-pick";
@@ -2275,7 +2275,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   function guideBody() {
     return '<div class="gitem">안녕? 먼저, 여기는 그 누구에게도 공유되지 않는 나만의 비밀 공간이라는 점 일러둘게.</div>' +
       '<div class="gitem">1. 왼쪽 위 적바림이나 유록 글자를 터치하거나, 밑의 서가/필사/심필/말집/자취 글자를 터치하면 화면이 자동으로 맨 위로 올라가. 카드를 꾹 누르면 여러 개를 한꺼번에 고를 수 있어. (유록은 내 호!)</div>' +
-      '<div class="gitem">2. 로그인 기능으로 기기 간 자동 연동이 가능해졌어. 자취 탭에서 로그인 상태 확인할 수 있어.</div>' +
+      '<div class="gitem">2. 로그인 기능을 추가해서 기기 간 연동이 가능해졌어. 자취 탭에서 로그인 상태를 확인할 수 있어.<br>이메일로 로그인할 경우, 맨 처음에는 새로 가입을 선택하고 그 다음부터는 로그인 누르면 돼.</div>' +
       '<div class="gitem">3. 써 보면서 좋은 점, 불편한 점, 추가했으면 하는 기능 등의 피드백을 주면 너무 기쁘고 고마울 거야. 빠른 반영과 개작을 약속하겠어.</div>' +
       '<div class="gitem">북적북적한 독서 생활에, 적바림이 부디 곰비임비의 즐거움으로 닿기를 바라.</div>';
   }
@@ -5007,7 +5007,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
   function syncLogout() {
     if (!sync.auth) return;
-    sync.fb.au.signOut(sync.auth).then(function () { toast("로그아웃했어. 기록은 이 기기에 남아 있어"); });
+    sync.fb.au.signOut(sync.auth);
   }
 
   // 로그인 상태가 바뀔 때
@@ -5234,7 +5234,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (sync.user) {
       h += '<div class="sy-box"><div class="sy-who">' + esc(sync.user.email || "구글 계정") + '</div>' +
         '<div class="sy-st" id="syncStatus">' + esc(syncStatusText()) + '</div></div>' +
-        '<button class="ghost" data-act="syncLogout">로그아웃</button>';
+        '<button class="ghost" data-act="syncLogoutAsk">로그아웃</button>';
     } else {
       syncLoadFirebase(function () {});
       h += '<div class="cl-btns"><button class="ghost" data-act="syncGoogle">구글로 로그인</button>' +
@@ -5253,6 +5253,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     else if (a === "syncSignup") syncEmail(true);
     else if (a === "syncReset") syncReset();
     else if (a === "syncLogout") { closeModal(); syncLogout(); }
+    else if (a === "syncLogoutAsk") {
+      openModal("", '<div class="hello">로그아웃할까?</div>' +
+        '<div class="cl-btns"><button class="ghost" data-act="close">아니</button>' +
+        '<button class="save" data-act="syncLogout">로그아웃</button></div>', "center bare");
+    }
     else if (a === "syncMergeYes") { closeModal(); syncStart(); }
     else if (a === "syncTakeOver") {
       closeModal();
