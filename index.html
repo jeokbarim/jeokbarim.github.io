@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="jb-build" content="1.65.5">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -182,6 +183,10 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .cover-row .cover-info { flex: 1; min-width: 0; padding-top: 2px; }
 .cover-row .cover-info > div:first-child { margin-top: 0 !important; }
 .cover-row .cover-info > div:last-child { margin-bottom: 0 !important; }
+.sy-p { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0 0 12px; word-break: keep-all; }
+.sy-box { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.sy-who { font-size: 13.5px; color: var(--paper); min-width: 0; overflow-wrap: anywhere; }
+.sy-st { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .cover-count { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .cover-count b { color: var(--paper); font-weight: 400; margin-left: 2px; }
 .bklist { position: absolute; left: 0; right: 0; top: 100%; z-index: 60; margin-top: 4px; max-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--paper); border-radius: 2px; box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
@@ -1098,6 +1103,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       devLog("저장 " + Math.round(raw.length / 1024) + "KB · 책 " + state.books.length +
         " 구절 " + state.quotes.length + " 심필 " + state.notes.length);
       if (msg) toast(msg);
+      if (sync) syncSchedule();
     } catch (e) {
       storageOk = false;
       showWarn();
@@ -1600,12 +1606,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.64.0";
+  var BUILD = "1.65.5"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
     "1. 이제 책을 검색하고 표지를 달 수 있어!",
-    "2. 모든 상세 화면 오른쪽 위에 연필 모양 수정 아이콘이 있어.",
+    "2. 로그인으로 기기 간 자동 연동이 가능해졌어.",
     "3. 필사 탭에서 구절을 등록할 때 사진을 첨부할 수 있어. 여러 장을 올리면 넘겨서 볼 수 있어."
   ];
   var DAILY_KEY = "jeokbarim-daily-pick";
@@ -2269,17 +2275,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   function guideBody() {
     return '<div class="gitem">안녕? 먼저, 여기는 그 누구에게도 공유되지 않는 나만의 비밀 공간이라는 점 일러둘게.</div>' +
       '<div class="gitem">1. 왼쪽 위 적바림이나 유록 글자를 터치하거나, 밑의 서가/필사/심필/말집/자취 글자를 터치하면 화면이 자동으로 맨 위로 올라가. 카드를 꾹 누르면 여러 개를 한꺼번에 고를 수 있어. (유록은 내 호!)</div>' +
-      '<div class="gitem">2. 기록은 브라우저(크롬/사파리/앱 등) 안에 저장돼. 탭이나 앱을 지우면 기록이 사라지니까, 종종 백업해서 저장해 두는 게 좋아. 업데이트가 반영되려면 탭을 새로고침하거나 앱을 껐다 켜면 돼.</div>' +
-      '<div class="gitem">3. 모바일과 PC를 오가며 사용하고 싶다면, 자취 탭에서 \u2018백업 파일 이용법\u2019을 펼쳐봐.</div>' +
-      '<div class="gitem">4. 써 보면서 좋은 점, 불편한 점, 추가했으면 하는 기능 등의 피드백을 주면 너무 기쁘고 고마울 거야. 빠른 반영과 개작을 약속하겠어.</div>' +
+      '<div class="gitem">2. 구글 로그인이나 이메일로 새로 가입 한 번만 해줘. 그 다음부터는 같은 메일로 로그인하면 다른 기기들이랑 다 연동돼.</div>' +
+      '<div class="gitem">3. 써 보면서 좋은 점, 불편한 점, 추가했으면 하는 기능 등의 피드백을 주면 너무 기쁘고 고마울 거야. 빠른 반영과 개작을 약속하겠어.</div>' +
       '<div class="gitem">북적북적한 독서 생활에, 적바림이 부디 곰비임비의 즐거움으로 닿기를 바라.</div>';
-  }
-  // 자취 탭 접이식 항목. 일러두기 3번이 가리키는 곳.
-  function guideBackup() {
-    return '<div class="gitem">모바일과 PC를 오가며 쓸 수 있어.' +
-      '<span class="gsub">- 한쪽에서 백업 파일을 받아서 에어드롭이나 메일 첨부 등으로 다른 쪽에 옮긴 다음, 두 가지 중에 고르면 돼.</span>' +
-      '<span class="gsub">1) 백업 파일 합치기: 양쪽 기록을 합쳐. 없던 건 새로 들어오고, 양쪽에 다 있는 건 더 최근에 고친 쪽이 남아. 다만 한쪽에서 지운 기록이 다른 쪽 파일에 남아 있으면 되살아나니까 주의해.</span>' +
-      '<span class="gsub">2) 백업 파일 덮어쓰기: 합치지 않고 그 파일로 통째로 덮어씌워. 지금 이 기기에 있던 기록은 사라져.</span></div>';
   }
   function keepAllBody() {
     var qs = state.quotes.filter(function (x) { return x.keep; }).sort(function (a, b) {
@@ -2365,17 +2363,19 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += "</div>";
 
     h += '<div style="margin-top:22px;padding-top:2px;border-top:1px solid var(--paper)"></div>';
-    h += '<button class="guide-head' + (guideOpen ? " up" : "") + '" data-act="toggleGuide">백업 파일 이용법<span class="chev"></span></button>';
-    if (guideOpen) h += '<div class="guide-body">' + guideBackup() + '</div>';
-    h += '<div style="height:14px"></div>';
-    h += '<button class="ghost" data-act="exportJson">백업하기 (.json)</button>';
-    h += '<div class="iorow">' +
-      '<label class="ghost importlabel">백업 파일 합치기' +
-      '<input type="file" id="mergeIn" accept=".json,application/json"></label>' +
-      '<label class="ghost importlabel">백업 파일 덮어쓰기' +
-      '<input type="file" id="fileIn" accept=".json,application/json"></label></div>';
-    h += '<button class="ghost danger" data-act="wipeAll">모든 기록 삭제하기</button>';
-    h += '<button class="pastelink" data-act="pasteRestore">파일 불러오기가 안 될 때</button>';
+    h += syncPanel();
+    h += '<button class="guide-head' + (guideOpen ? " up" : "") + '" data-act="toggleGuide">백업하기<span class="chev"></span></button>';
+    if (guideOpen) {
+      h += '<div style="height:14px"></div>';
+      h += '<button class="ghost" data-act="exportJson">백업</button>';
+      h += '<div class="iorow">' +
+        '<label class="ghost importlabel">백업 파일 합치기' +
+        '<input type="file" id="mergeIn" accept=".json,application/json"></label>' +
+        '<label class="ghost importlabel">백업 파일 덮어쓰기' +
+        '<input type="file" id="fileIn" accept=".json,application/json"></label></div>';
+      h += '<button class="ghost danger" data-act="wipeAll">모든 기록 삭제하기</button>';
+      h += '<button class="pastelink" data-act="pasteRestore">파일 불러오기가 안 될 때</button>';
+    }
     var si = storageInfo();
     h += '<div class="storagebar"><div class="row"><span>저장 공간 ' + si.pct + "% 사용 중</span></div>";
     h += '<div class="track"><div class="fill" style="width:' + Math.max(si.used > 0 ? 0.8 : 0, si.pct) + '%"></div></div></div>';
@@ -4859,12 +4859,462 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (document.getElementById("fTitleList") && !e.target.closest(".bkwrap")) closeBookHits();
   });
 
+
+  /* ── 계정·동기화 (Firebase, 1.65.0) ──
+     기록은 지금처럼 이 기기(localStorage·IndexedDB)에 두고, 로그인하면 같은 내용을 Firestore에도 맞춰 둠.
+     users/{uid}/items/{갈래_id} = { k: 갈래, d: 항목 JSON 글자, t: 올린 시각, x: 지웠으면 true, b: {그림·사진 키: 표식} }
+     users/{uid}/blobs/{키}      = { v: 그림·사진 dataURL }  (사진 형식은 그대로, 문서 한 개 1MB 안)
+     심필 칸 배치(col2/col3)는 기기마다 화면이 달라서 주고받지 않음. */
+  var FB_VER = "13.2.0";
+  var FB_CONFIG = {
+    apiKey: "AIzaSyBs-92_0u2q3SxsCZMgR7ofWT9jqMPjiwg",
+    authDomain: "jeokbarim-rin.firebaseapp.com",
+    projectId: "jeokbarim-rin",
+    storageBucket: "jeokbarim-rin.firebasestorage.app",
+    messagingSenderId: "207229382230",
+    appId: "1:207229382230:web:d36970e4ed97afe48815f7"
+  };
+  var SYNC_ON_KEY = "jeokbarim-sync-on";       // 로그인해 둔 기기면 "1" (켤 때 Firebase를 불러올지)
+  var SYNC_OWNER_KEY = "jeokbarim-sync-owner"; // 이 기기 기록이 마지막으로 맞춰진 계정 uid
+  var SYNC_KINDS = ["books", "quotes", "notes", "words"];
+  var sync = { fb: null, auth: null, db: null, user: null, unsub: null, ready: false,
+    map: {}, blobs: {}, pushTimer: null, pushing: false, again: false, status: "", at: null, tries: {} };
+
+  function syncLS(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+    catch (e) { return null; }
+  }
+  function syncStoreKey() { return "jeokbarim-sync-" + (sync.user ? sync.user.uid : ""); }
+  function syncLoadMap() {
+    try { var o = JSON.parse(syncLS(syncStoreKey()) || "{}"); sync.map = o.map || {}; sync.blobs = o.blobs || {}; }
+    catch (e) { sync.map = {}; sync.blobs = {}; }
+  }
+  function syncSaveMap() { syncLS(syncStoreKey(), JSON.stringify({ map: sync.map, blobs: sync.blobs })); }
+  function blobSig(v) { v = String(v || ""); return v.length + ":" + v.slice(-24); }
+  function blobKeysOf(kind, it) {
+    var ks = [];
+    if ((kind === "books" || kind === "notes") && it.drawId) ks.push(it.drawId);
+    if ((kind === "books" || kind === "quotes") && it.photos) ks = ks.concat(it.photos);
+    return ks;
+  }
+  function syncClean(it) {
+    var c = {};
+    for (var k in it) if (it.hasOwnProperty(k) && k !== "col2" && k !== "col3") c[k] = it[k];
+    return c;
+  }
+  function syncSigs(kind, it) {
+    var b = {};
+    blobKeysOf(kind, it).forEach(function (k) { if (drawCache[k]) b[k] = blobSig(drawCache[k]); });
+    return b;
+  }
+  function syncHash(kind, it) { return JSON.stringify(syncClean(it)) + "|" + JSON.stringify(syncSigs(kind, it)); }
+  function syncList(kind) { return state[kind] || (state[kind] = []); }
+
+  // 구글 로그인 창은 누른 그 순간에 열어야 안 막힘 → 로그인 버튼이 보이면 미리 불러 둠
+  function syncLoadFirebase(cb) {
+    if (sync.fb) { cb(); return; }
+    (sync.waiters = sync.waiters || []).push(cb);
+    if (sync.loading) return;
+    sync.loading = true;
+    var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/firebase-";
+    Promise.all([import(base + "app.js"), import(base + "auth.js"), import(base + "firestore.js")]).then(function (m) {
+      sync.fb = { app: m[0], au: m[1], fs: m[2] };
+      var app = m[0].initializeApp(FB_CONFIG);
+      sync.auth = m[1].getAuth(app);
+      sync.db = m[2].getFirestore(app);
+      m[1].onAuthStateChanged(sync.auth, syncOnUser);
+      sync.loading = false;
+      var ws = sync.waiters; sync.waiters = [];
+      ws.forEach(function (f) { f(); });
+    })["catch"](function (e) {
+      sync.loading = false; sync.waiters = [];
+      devLog("!! Firebase 불러오기 실패: " + (e && e.message));
+      sync.status = "전송 대기 중";
+      toast("계정 기능을 못 불러왔어. 인터넷을 확인해 줘");
+      if (tab === "stats") render();
+    });
+  }
+  function syncAuthMsg(e) {
+    var c = (e && e.code) || "";
+    var m = {
+      "auth/invalid-credential": "이메일이나 비밀번호가 틀렸어",
+      "auth/wrong-password": "이메일이나 비밀번호가 틀렸어",
+      "auth/user-not-found": "그 이메일로 가입한 계정이 없어",
+      "auth/email-already-in-use": "이미 가입한 이메일이야. 로그인해 줘",
+      "auth/weak-password": "비밀번호는 6자 이상이어야 해",
+      "auth/invalid-email": "이메일 모양이 이상해",
+      "auth/missing-password": "비밀번호를 적어 줘",
+      "auth/network-request-failed": "인터넷 연결을 확인해 줘",
+      "auth/too-many-requests": "너무 여러 번 시도했어. 잠시 뒤에 다시 해 줘",
+      "auth/popup-blocked": "로그인 창이 막혔어. 이메일 로그인을 써 줘",
+      "auth/popup-closed-by-user": "로그인 창이 닫혔어",
+      "auth/cancelled-popup-request": "로그인 창이 닫혔어",
+      "auth/unauthorized-domain": "Firebase 승인된 도메인에 이 주소가 없어",
+      "auth/operation-not-allowed": "Firebase에서 이 로그인 방법이 꺼져 있어"
+    }[c];
+    devLog("로그인 오류 " + c);
+    return m || "로그인이 안 됐어 (" + (c || "알 수 없음") + ")";
+  }
+  function syncGoogle() {
+    syncLoadFirebase(function () {
+      var au = sync.fb.au;
+      au.signInWithPopup(sync.auth, new au.GoogleAuthProvider())["catch"](function (e) { toast(syncAuthMsg(e)); });
+    });
+  }
+  function syncEmailForm() {
+    var h = '<div class="f"><label>이메일</label><input id="syEmail" type="email" autocomplete="username" autocapitalize="off"></div>' +
+      '<div class="f"><label>비밀번호 <span class="hint">(6자 이상)</span></label><input id="syPw" type="password" autocomplete="current-password"></div>' +
+      '<div class="cl-btns"><button class="ghost" data-act="syncSignup">새로 가입</button>' +
+      '<button class="save" data-act="syncEmailGo">로그인</button></div>' +
+      '<button class="pastelink" data-act="syncReset">비밀번호를 잊었어</button>';
+    openModal("이메일로 로그인", h);
+    syncLoadFirebase(function () {});
+  }
+  function syncEmailVals() {
+    var e = document.getElementById("syEmail"), p = document.getElementById("syPw");
+    return { e: e ? e.value.trim() : "", p: p ? p.value : "" };
+  }
+  function syncEmail(signup) {
+    var v = syncEmailVals();
+    if (!v.e) { toast("이메일을 적어 줘"); return; }
+    syncLoadFirebase(function () {
+      var au = sync.fb.au;
+      var go = signup ? au.createUserWithEmailAndPassword : au.signInWithEmailAndPassword;
+      go(sync.auth, v.e, v.p).then(function () { closeModal(); })["catch"](function (e) { toast(syncAuthMsg(e)); });
+    });
+  }
+  function syncReset() {
+    var v = syncEmailVals();
+    if (!v.e) { toast("위에 이메일을 먼저 적어 줘"); return; }
+    syncLoadFirebase(function () {
+      sync.fb.au.sendPasswordResetEmail(sync.auth, v.e).then(function () {
+        toast("비밀번호 바꾸는 메일을 보냈어");
+      })["catch"](function (e) { toast(syncAuthMsg(e)); });
+    });
+  }
+  function syncLogout() {
+    if (!sync.auth) return;
+    sync.fb.au.signOut(sync.auth).then(function () { toast("로그아웃했어. 기록은 이 기기에 남아 있어"); });
+  }
+
+  // 로그인 상태가 바뀔 때
+  function syncOnUser(u) {
+    if (sync.unsub) { sync.unsub(); sync.unsub = null; }
+    sync.ready = false;
+    sync.user = u || null;
+    if (!u) {
+      syncLS(SYNC_ON_KEY, null);
+      sync.status = ""; if (tab === "stats") render();
+      return;
+    }
+    syncLS(SYNC_ON_KEY, "1");
+    devLog("로그인: " + (u.email || u.uid));
+    if (mroot.querySelector('[data-act="syncGoogle"], #syEmail')) closeModal(); // 로그인 창 닫기
+    var owner = syncLS(SYNC_OWNER_KEY);
+    var hasLocal = state.books.length || state.quotes.length || state.notes.length || (state.words || []).length;
+    if (owner && owner !== u.uid && hasLocal) { syncAskOther(); return; }
+    if (!owner && hasLocal) { syncAskMerge(); return; }
+    syncStart();
+  }
+  function syncCounts() {
+    return "책 " + state.books.length + " · 구절 " + state.quotes.length + " · 심필 " + state.notes.length + " · 단어 " + (state.words || []).length;
+  }
+  function syncAskMerge() {
+    openModal("계정에 합치기",
+      '<p class="sy-p">이 기기에 있는 기록(' + syncCounts() + ')을 이 계정 기록과 합칠까?<br>' +
+      '같은 기록이 양쪽에 있으면 더 최근에 고친 쪽을 남겨.</p>' +
+      '<div class="cl-btns"><button class="ghost" data-act="syncLogout">그만두기</button>' +
+      '<button class="save" data-act="syncMergeYes">합치기</button></div>', "center");
+  }
+  function syncAskOther() {
+    openModal("다른 계정 기록이 있어",
+      '<p class="sy-p">이 기기에는 다른 계정으로 맞춰 둔 기록(' + syncCounts() + ')이 있어.<br>' +
+      '이 계정으로 쓰려면 이 기기 기록을 비우고 이 계정 기록을 받아. 비우기 전에 백업해 두는 게 안전해.</p>' +
+      '<div class="cl-btns"><button class="ghost" data-act="syncLogout">그만두기</button>' +
+      '<button class="save" data-act="syncTakeOver">비우고 받기</button></div>', "center");
+  }
+
+  function syncStart() {
+    syncLS(SYNC_OWNER_KEY, sync.user.uid);
+    syncLoadMap();
+    sync.status = "맞추는 중";
+    if (tab === "stats") render();
+    var fs = sync.fb.fs;
+    var col = fs.collection(sync.db, "users", sync.user.uid, "items");
+    sync.unsub = fs.onSnapshot(col, function (snap) {
+      var changed = false;
+      snap.docChanges().forEach(function (ch) {
+        if (ch.type === "removed") return;
+        if (ch.doc.metadata.hasPendingWrites) return; // 내가 방금 올리는 중인 것
+        if (syncApply(ch.doc.id, ch.doc.data())) changed = true;
+      });
+      if (changed) {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        render();
+      }
+      syncSaveMap();
+      if (!sync.ready) { sync.ready = true; devLog("동기화 시작 · 받은 문서 " + snap.size + "개"); }
+      syncPull();
+      syncSchedule(0);
+    }, function (e) {
+      devLog("!! 동기화 받기 오류: " + (e && e.code));
+      sync.status = e && e.code === "permission-denied" ? "전송 오류" : "전송 대기 중";
+      if (tab === "stats") render();
+    });
+  }
+  // 받은 문서 하나를 이 기기에 반영. 바뀌었으면 true
+  function syncApply(docId, r) {
+    var kind = r.k;
+    if (SYNC_KINDS.indexOf(kind) === -1) return false;
+    var known = sync.map[docId];
+    if (known && known.t >= r.t) return false; // 이미 아는 것(내가 올린 것 포함)
+    var list = syncList(kind), id = docId.slice(kind.length + 1);
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
+    var local = idx >= 0 ? list[idx] : null;
+    var item = null;
+    if (!r.x) { try { item = JSON.parse(r.d); } catch (e) { return false; } }
+    // 처음 맞추는 기기: 양쪽에 다 있으면 더 최근에 고친 쪽
+    if (!known && local) {
+      var lt = local.editedAt || local.savedAt || local.createdAt || "";
+      var rt = r.x ? r.t : (item.editedAt || item.savedAt || item.createdAt || "");
+      if (lt > rt) {
+        sync.map[docId] = { h: "", t: r.t }; // 이 기기 쪽이 최신 → 나중에 올림
+        return false;
+      }
+    }
+    if (r.x) {
+      if (idx >= 0) list.splice(idx, 1);
+      sync.map[docId] = { h: "DEL", t: r.t };
+      return idx >= 0;
+    }
+    if (local) { if (local.col2 !== undefined) item.col2 = local.col2; if (local.col3 !== undefined) item.col3 = local.col3; }
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    var b = r.b || {};
+    var mine = syncSigs(kind, item), need = false;
+    for (var k in b) if (b.hasOwnProperty(k) && mine[k] !== b[k]) need = true;
+    sync.map[docId] = { h: need ? "" : syncHash(kind, item), t: r.t, b: b };
+    return true;
+  }
+  // 받아야 할 그림·사진
+  function syncPull() {
+    if (!sync.user) return;
+    var fs = sync.fb.fs, want = {};
+    for (var key in sync.map) {
+      var m = sync.map[key];
+      if (!m.b) continue;
+      for (var k in m.b) if (m.b.hasOwnProperty(k) && blobSig(drawCache[k]) !== m.b[k]) want[k] = m.b[k];
+    }
+    Object.keys(want).forEach(function (k) {
+      if ((sync.tries[k] || 0) >= 5 || sync.tries[k + "_busy"]) return;
+      sync.tries[k + "_busy"] = true;
+      fs.getDoc(fs.doc(sync.db, "users", sync.user.uid, "blobs", k)).then(function (s) {
+        sync.tries[k + "_busy"] = false;
+        var v = s.exists() ? s.data().v : null;
+        if (v) { drawStorePut(k, v); sync.blobs[k] = blobSig(v); syncSaveMap(); render(); }
+        if (!v || blobSig(v) !== want[k]) {
+          sync.tries[k] = (sync.tries[k] || 0) + 1;
+          setTimeout(syncPull, 4000); // 저쪽 기기가 아직 올리는 중일 수 있음
+        } else {
+          // 받은 그림으로 항목 표식도 맞춤
+          for (var key2 in sync.map) {
+            var m2 = sync.map[key2];
+            if (m2.b && m2.b[k] && m2.h === "") {
+              var kind2 = key2.split("_")[0], id2 = key2.slice(kind2.length + 1);
+              var it2 = syncList(kind2).filter(function (x) { return x.id === id2; })[0];
+              if (it2) m2.h = syncHash(kind2, it2);
+            }
+          }
+          syncSaveMap();
+        }
+      })["catch"](function (e) {
+        sync.tries[k + "_busy"] = false;
+        devLog("!! 사진 받기 실패 " + k + " " + (e && e.code));
+      });
+    });
+  }
+  // 이 기기에서 바뀐 것을 올림 (persist 뒤에 불림)
+  function syncSchedule(ms) {
+    if (!sync.user || !sync.ready) return;
+    clearTimeout(sync.pushTimer);
+    sync.pushTimer = setTimeout(syncPush, ms == null ? 800 : ms);
+  }
+  function syncPush() {
+    if (!sync.user || !sync.ready) return;
+    if (sync.pushing) { sync.again = true; return; }
+    var fs = sync.fb.fs, uid = sync.user.uid, now = new Date().toISOString();
+    var jobs = [], blobJobs = [], seen = {};
+    SYNC_KINDS.forEach(function (kind) {
+      syncList(kind).forEach(function (it) {
+        if (!it || !it.id) return;
+        var key = kind + "_" + it.id; seen[key] = true;
+        var h = syncHash(kind, it), m = sync.map[key];
+        if (m && m.h === h) return;
+        if (m && m.h === "" && m.b) {
+          // 받은 그림이 아직 안 왔으면 올리지 않음(옛 그림으로 덮어쓰지 않게)
+          var mine = syncSigs(kind, it), waiting = false;
+          for (var k in m.b) if (m.b.hasOwnProperty(k) && mine[k] !== m.b[k]) waiting = true;
+          if (waiting && m.t >= (it.editedAt || "")) return;
+        }
+        var b = syncSigs(kind, it);
+        for (var bk in b) if (b.hasOwnProperty(bk) && sync.blobs[bk] !== b[bk]) blobJobs.push(bk);
+        jobs.push({ key: key, h: h, data: { k: kind, d: JSON.stringify(syncClean(it)), t: now, x: false, b: b } });
+      });
+    });
+    for (var key in sync.map) {
+      if (!sync.map.hasOwnProperty(key) || seen[key] || sync.map[key].h === "DEL") continue;
+      var kind = key.split("_")[0];
+      jobs.push({ key: key, h: "DEL", data: { k: kind, d: "", t: now, x: true, b: {} } });
+    }
+    if (!jobs.length) { syncDone(); return; }
+    sync.pushing = true;
+    sync.status = "올리는 중"; if (tab === "stats") paintSyncStatus();
+    var blobDone = Promise.all(blobJobs.filter(function (k, i) { return blobJobs.indexOf(k) === i; }).map(function (k) {
+      var v = drawCache[k];
+      if (!v) return null;
+      if (v.length > 1000000) { devLog("!! 사진이 너무 커서 못 올림 " + k); return null; }
+      return fs.setDoc(fs.doc(sync.db, "users", uid, "blobs", k), { v: v }).then(function () { sync.blobs[k] = blobSig(v); });
+    }));
+    blobDone.then(function () {
+      // 한 번에 500개까지 묶어서
+      var chunks = [];
+      for (var i = 0; i < jobs.length; i += 400) chunks.push(jobs.slice(i, i + 400));
+      return chunks.reduce(function (p, ch) {
+        return p.then(function () {
+          var wb = fs.writeBatch(sync.db);
+          ch.forEach(function (j) { wb.set(fs.doc(sync.db, "users", uid, "items", j.key), j.data); });
+          return wb.commit().then(function () {
+            ch.forEach(function (j) { sync.map[j.key] = { h: j.h, t: j.data.t, b: j.data.b }; });
+            syncSaveMap();
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      devLog("올림 " + jobs.length + "개");
+      sync.pushing = false;
+      syncDone();
+    })["catch"](function (e) {
+      sync.pushing = false;
+      devLog("!! 올리기 실패: " + (e && (e.code || e.message)));
+      sync.status = e && e.code === "permission-denied" ? "전송 오류" : "전송 대기 중";
+      if (tab === "stats") paintSyncStatus();
+      clearTimeout(sync.pushTimer);
+      sync.pushTimer = setTimeout(syncPush, 15000);
+    });
+  }
+  function syncDone() {
+    if (sync.again) { sync.again = false; syncSchedule(0); return; }
+    sync.status = "맞춰짐"; sync.at = new Date();
+    if (tab === "stats") paintSyncStatus();
+  }
+  // 잘 될 때는 아무것도 안 띄움(저장 성공은 침묵). 문제가 있을 때만 글자가 나옴
+  function syncStatusText() {
+    if (sync.status === "맞춰짐" || sync.status === "올리는 중" || sync.status === "맞추는 중") return "";
+    return sync.status || "";
+  }
+  function paintSyncStatus() {
+    var el = document.getElementById("syncStatus");
+    if (el) el.textContent = syncStatusText();
+  }
+  function syncPanel() {
+    var h = '<div class="sec" style="margin-top:16px">계정</div>';
+    if (sync.user) {
+      h += '<div class="sy-box"><div class="sy-who">' + esc(sync.user.email || "구글 계정") + '</div>' +
+        '<div class="sy-st" id="syncStatus">' + esc(syncStatusText()) + '</div></div>' +
+        '<button class="ghost" data-act="syncLogout">로그아웃</button>';
+    } else {
+      syncLoadFirebase(function () {});
+      h += '<div class="cl-btns"><button class="ghost" data-act="syncGoogle">구글로 로그인</button>' +
+        '<button class="ghost" data-act="syncEmail">이메일로 로그인</button></div>';
+      if (sync.status) h += '<div class="sy-st">' + esc(sync.status) + '</div>';
+    }
+    return h + '<div style="height:22px"></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest('[data-act^="sync"]');
+    if (!t) return;
+    var a = t.dataset.act;
+    if (a === "syncGoogle") syncGoogle();
+    else if (a === "syncEmail") syncEmailForm();
+    else if (a === "syncEmailGo") syncEmail(false);
+    else if (a === "syncSignup") syncEmail(true);
+    else if (a === "syncReset") syncReset();
+    else if (a === "syncLogout") { closeModal(); syncLogout(); }
+    else if (a === "syncMergeYes") { closeModal(); syncStart(); }
+    else if (a === "syncTakeOver") {
+      closeModal();
+      syncLS(syncStoreKey(), null); // 예전에 이 기기에서 맞춰 둔 표시도 비움(안 비우면 계정 기록을 지우려 듦)
+      state = { books: [], quotes: [], notes: [], words: [] };
+      drawStoreReplaceAll({});
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (er) {}
+      render();
+      syncStart();
+    }
+  });
+  // 로그인 안 한 사람에게 처음 한 번만 로그인 창 (1.65.0). 안내창이 떠 있으면 그걸 닫은 다음에
+  var LOGIN_ASKED_KEY = "jeokbarim-login-asked";
+  function syncAskLogin() {
+    if (syncLS(SYNC_ON_KEY) === "1" || syncLS(LOGIN_ASKED_KEY) === "1") return;
+    syncLS(LOGIN_ASKED_KEY, "1");
+    syncLoadFirebase(function () {});
+    openModal("로그인",
+      '<p class="sy-p">로그인하면 여러 기기에서 같은 기록을 써.<br>안 해도 지금처럼 이 기기에 저장되고, 나중에 자취 탭에서 할 수 있어.</p>' +
+      '<div class="cl-btns"><button class="ghost" data-act="syncGoogle">구글로 로그인</button>' +
+      '<button class="ghost" data-act="syncEmail">이메일로 로그인</button></div>' +
+      '<button class="pastelink" data-act="close">나중에</button>', "center");
+  }
+  function syncAskLoginLater() {
+    if (syncLS(SYNC_ON_KEY) === "1" || syncLS(LOGIN_ASKED_KEY) === "1") return;
+    if (!mroot.querySelector(".changelog")) { syncAskLogin(); return; }
+    // 안내창을 닫으면 그다음에
+    var wait = setInterval(function () {
+      if (mroot.querySelector(".changelog")) return;
+      clearInterval(wait);
+      setTimeout(function () { if (!mroot.innerHTML.trim()) syncAskLogin(); }, 350);
+    }, 300);
+  }
+  // 로그인해 둔 기기면 켤 때 바로 이어서
+  if (syncLS(SYNC_ON_KEY) === "1") syncLoadFirebase(function () {});
+
+  // 새 버전 자동 반영 (1.65.3): 깃허브에 새 버전이 올라오면 하던 일이 없을 때 알아서 다시 불러옴
+  var upd = { want: "", last: 0 };
+  function updCheck() {
+    if (!window.fetch || location.protocol.indexOf("http") !== 0) return;
+    var now = Date.now();
+    if (now - upd.last < 60000) return;
+    upd.last = now;
+    fetch(location.pathname + "?vc=" + now, { cache: "no-store", headers: { Range: "bytes=0-2047" } })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = /name="jb-build" content="([0-9.]+)"/.exec(t.slice(0, 4096));
+        if (!m || m[1] === BUILD) return;
+        var tried = ""; try { tried = sessionStorage.getItem("jb-upd") || ""; } catch (e) {}
+        if (tried === m[1]) return; // 한 번 다시 불렀는데도 그대로면 되풀이하지 않음
+        upd.want = m[1];
+        devLog("새 버전 " + m[1] + " 발견");
+        updTry();
+      })["catch"](function () {});
+  }
+  function updTry() {
+    if (!upd.want) return;
+    var a = document.activeElement;
+    var busy = mroot.innerHTML.trim() || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) ||
+      (sync && sync.pushing);
+    if (busy) { setTimeout(updTry, 3000); return; }
+    try { sessionStorage.setItem("jb-upd", upd.want); } catch (e) {}
+    location.reload();
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") updCheck(); });
+  window.addEventListener("focus", updCheck);
+  setInterval(function () { if (document.visibilityState === "visible") updCheck(); }, 300000);
+  setTimeout(updCheck, 5000);
+
   load();
   devLog("적바림 " + BUILD + " 시작 · 책 " + state.books.length +
     " 구절 " + state.quotes.length + " 심필 " + state.notes.length);
   showWarn();
   render();
-  if (!showHello()) showChangelog();
+  if (!showHello()) { showChangelog(); syncAskLoginLater(); }
   // 서체가 다 준비된 뒤에 한 번 더 맞춤 (서체에 따라 글 길이가 달라짐)
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { clampDaily(); checkDailyClamp(); layoutNotes(); }); } catch (e) {}
   // 1.39.0에서 잘못 저장된 심필 칸 배정을 한 번 지움
