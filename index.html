@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.22">
+<meta name="jb-build" content="1.65.23">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1637,7 +1637,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.22"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.23"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3458,6 +3458,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     var p = function (x) { return String(x).padStart(2, "0"); };
     return t.getFullYear() + ". " + p(t.getMonth() + 1) + ". " + p(t.getDate()) + ".  " + p(t.getHours()) + ":" + p(t.getMinutes());
   }
+  var ncmAdding = false; // 덧붙임 입력 상자를 연 상태 (1.65.23)
   var ncmEditing = null; // 고치는 중인 덧붙임 id (1.65.21)
   function ncmHtml(n) {
     var cs = n.comments || [];
@@ -3475,13 +3476,16 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         '<button class="ncm-x" data-act="ncmDel" data-id="' + n.id + '" data-v="' + esc(c.id) + '">지우기</button></div>' +
         '<div class="ncm-t">' + esc(c.text) + "</div></div>";
     });
-    h += '<textarea id="ncmIn" rows="2" placeholder="나중에 든 생각을 덧붙여 봐"></textarea>' +
-      '<button class="ghost" data-act="ncmAdd" data-id="' + n.id + '">덧붙이기</button></div>';
+    // 입력 상자는 '덧붙이기'를 눌렀을 때만 (1.65.23)
+    if (ncmAdding) h += '<textarea id="ncmIn" rows="2" placeholder="나중에 든 생각을 덧붙여 봐"></textarea>' +
+      '<div class="ncm-btns"><button class="ghost" data-act="ncmAddCancel" data-id="' + n.id + '">취소</button>' +
+      '<button class="ghost" data-act="ncmAdd" data-id="' + n.id + '">저장</button></div></div>';
+    else h += '<button class="ghost" data-act="ncmAddOpen" data-id="' + n.id + '">덧붙이기</button></div>';
     return h;
   }
 
   function noteDetail(n, keepEdit) {
-    if (!keepEdit) ncmEditing = null;
+    if (!keepEdit) { ncmEditing = null; ncmAdding = false; }
     var h = '<div class="note-box paper">';
     if (n.drawId && drawCache[n.drawId]) {
       h += '<img class="note-detail-img" src="' + drawCache[n.drawId] + '" alt="">';
@@ -4072,6 +4076,16 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         mb = mroot.querySelector(".modal"); if (mb) mb.scrollTop = mtop;
         break;
       }
+      case "ncmAddOpen": case "ncmAddCancel": {
+        var on = noteOf(id);
+        if (!on) break;
+        ncmAdding = act === "ncmAddOpen"; ncmEditing = null;
+        var mb4 = mroot.querySelector(".modal"), mtop4 = mb4 ? mb4.scrollTop : 0;
+        noteDetail(on, true);
+        mb4 = mroot.querySelector(".modal"); if (mb4) mb4.scrollTop = mtop4;
+        if (ncmAdding) { var ai = document.getElementById("ncmIn"); if (ai) ai.focus(); }
+        break;
+      }
       case "ncmEdit": case "ncmEditCancel": case "ncmEditSave": {
         var en = noteOf(id);
         if (!en) break;
@@ -4083,6 +4097,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
           persist(); render();
         }
         ncmEditing = act === "ncmEdit" ? t.dataset.v : null;
+        if (ncmEditing) ncmAdding = false;
         var mb3 = mroot.querySelector(".modal"), mtop3 = mb3 ? mb3.scrollTop : 0;
         noteDetail(en, true);
         mb3 = mroot.querySelector(".modal"); if (mb3) mb3.scrollTop = mtop3;
