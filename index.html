@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.21">
+<meta name="jb-build" content="1.65.22">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1637,7 +1637,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.21"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.22"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3466,8 +3466,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       if (ncmEditing === c.id) {
         h += '<div class="ncm-item"><div class="ncm-d"><span>' + ncmWhen(c.at) + '</span></div>' +
           '<textarea id="ncmEd" rows="3">' + esc(c.text) + '</textarea>' +
-          '<div class="ncm-btns"><button class="ghost" data-act="ncmEditCancel" data-id="' + n.id + '">그만</button>' +
-          '<button class="ghost" data-act="ncmEditSave" data-id="' + n.id + '" data-v="' + esc(c.id) + '">고친 것 저장</button></div></div>';
+          '<div class="ncm-btns"><button class="ghost" data-act="ncmEditCancel" data-id="' + n.id + '">취소</button>' +
+          '<button class="ghost" data-act="ncmEditSave" data-id="' + n.id + '" data-v="' + esc(c.id) + '">저장</button></div></div>';
         return;
       }
       h += '<div class="ncm-item"><div class="ncm-d"><span>' + ncmWhen(c.at) + '</span>' +
