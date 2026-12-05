@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.25">
+<meta name="jb-build" content="1.65.29">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -271,6 +271,7 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .guide-head.devhead .chev { background-color: var(--muted); }
 .ov.center { align-items: center; padding: 20px; }
 .modal.bare { padding-top: 20px; }
+.draft-ttl { font-size: 14px; color: var(--paper); text-align: center; margin: 2px 0 16px; } /* 1.65.26 */
 .ov.center .modal { max-width: 400px; max-height: 80%; border-top: none; border: 1px solid var(--paper); border-radius: 4px; padding: 20px 18px 20px; }
 .hello { font-size: 14.5px; color: var(--paper); line-height: 2.1; text-align: center; padding: 6px 0 2px; }
 .markchip { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px;
@@ -1552,8 +1553,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<button class="save" data-act="saveWord">저장</button>';
     openModal(w && w.id ? "단어 고치기" : "단어 모으기", h, "hs");
     disableSpellcheck(document);
+    restoreDraft("word"); // 말집도 쓰다 닫으면 임시 저장 (1.65.28)
+    markDraftBase();
   }
   function saveWord() {
+    draftDrop("word"); draftKind = null; draftBase = null;
     var word = (document.getElementById("wWord") || { value: "" }).value.trim();
     if (!word) { toast("단어를 적어 줘"); return; }
     var wWhere = (document.getElementById("wWhere") || { value: "" }).value.trim();
@@ -1637,7 +1641,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.25"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.29"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2594,6 +2598,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (document.getElementById("qText")) return "quote";
     if (document.getElementById("nText")) return "note";
     if (document.getElementById("fTitle")) return "book";
+    if (document.getElementById("wWord")) return "word";
     return null;
   }
   function snapForm(kind) {
@@ -2602,6 +2607,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       id: form.id || null, text: htmlToBold(document.getElementById("qText")),
       where: val("qWhere"), page: val("qPage"), note: val("qNote"),
       tags: val("qTags"), date: readDate("qDate")
+    };
+    if (kind === "word") return {
+      id: form.id || null, word: val("wWord"), mean: val("wMean"), where: val("wWhere")
     };
     if (kind === "note") return {
       id: form.id || null, text: htmlToBold(document.getElementById("nText")),
@@ -2633,6 +2641,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (el) el.value = [d.where, d.page, d.note, d.tags][i] || "";
       });
       var qd = document.getElementById("qDate"); if (qd && d.date) qd.value = dateLabel(d.date);
+    } else if (kind === "word") {
+      [["wWord", d.word], ["wMean", d.mean], ["wWhere", d.where]].forEach(function (pr) {
+        var el = document.getElementById(pr[0]); if (el) el.value = pr[1] || "";
+      });
     } else if (kind === "note") {
       var n = document.getElementById("nText"); if (n) n.innerHTML = boldToHtml(d.text || "");
       var nw = document.getElementById("nWhere"); if (nw) nw.value = d.where || "";
@@ -2663,7 +2675,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (!pendingClose && draftChanged()) {
       pendingClose = true;
       pendingSnap = { kind: draftKind, snap: snapForm(draftKind) };
-      var h = '<div class="cl-btns" style="margin-top:0"><button class="ghost" data-act="draftDiscard">닫기</button>' +
+      // 무슨 창인지 쓰던 화면 이름으로 제목을 붙임 (1.65.27). 끄적이기 그림을 건드렸어도 같음 (1.65.29)
+      var editing = !!pendingSnap.snap.id;
+      var dTitle = ({ quote: editing ? "구절 고치기" : "구절 쓰기", note: editing ? "심필 고치기" : "심필 쓰기",
+           book: editing ? "책 고치기" : "책 올리기", word: editing ? "단어 고치기" : "단어 모으기" })[draftKind] || "";
+      var h = (dTitle ? '<div class="draft-ttl">' + dTitle + "</div>" : "") +
+        '<div class="cl-btns" style="margin-top:0"><button class="ghost" data-act="draftDiscard">닫기</button>' +
         '<button class="save" data-act="draftKeep">임시 저장</button></div>';
       openModal("", h, "center bare");
       return;
