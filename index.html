@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.24">
+<meta name="jb-build" content="1.65.25">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1597,7 +1597,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       h += '<div class="note-row"><div class="note-t">' + escKeepIndent(n.text) + "</div>";
       h += '<div class="note-d">' + when + "</div></div>";
     }
-    if (hasCm) h += '<span class="note-cm" aria-label="덧붙임 있음"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/></svg></span>';
+    if (hasCm) h += '<span class="note-cm" aria-label="곁글 있음"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/></svg></span>';
     return h + "</button>";
   }
 
@@ -1637,7 +1637,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.24"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.25"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3451,7 +3451,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     setTimeout(function () { var t = document.getElementById("nText"); if (t) t.focus(); }, 60);
   }
 
-  // 심필 덧붙임: 다 쓴 심필에 나중에 짧게 붙이는 메모. n.comments = [{ id, text, at(ISO) }], 오래된 것부터 (1.65.18)
+  // 심필 곁글(옛 이름 덧붙임): 다 쓴 심필에 나중에 짧게 붙이는 메모. n.comments = [{ id, text, at(ISO) }], 오래된 것부터 (1.65.18)
   function ncmWhen(at) {
     var t = new Date(at);
     if (isNaN(t.getTime())) return "";
@@ -3462,8 +3462,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   var ncmEditing = null; // 고치는 중인 덧붙임 id (1.65.21)
   function ncmHtml(n) {
     var cs = n.comments || [];
-    // 덧붙인 게 없으면 '덧붙임' 제목은 안 보임 (1.65.24)
-    var h = '<div class="ncm">' + (cs.length ? '<div class="ncm-l">덧붙임 <b>' + cs.length + "</b></div>" : "");
+    // 곁글이 없으면 '곁글' 제목은 안 보임 (1.65.24). 1.65.25에서 덧붙임 → 곁글로 이름 바꿈
+    var h = '<div class="ncm">' + (cs.length ? '<div class="ncm-l">곁글 <b>' + cs.length + "</b></div>" : "");
     cs.forEach(function (c) {
       if (ncmEditing === c.id) {
         h += '<div class="ncm-item"><div class="ncm-d"><span>' + ncmWhen(c.at) + '</span></div>' +
@@ -3477,11 +3477,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         '<button class="ncm-x" data-act="ncmDel" data-id="' + n.id + '" data-v="' + esc(c.id) + '">지우기</button></div>' +
         '<div class="ncm-t">' + esc(c.text) + "</div></div>";
     });
-    // 입력 상자는 '덧붙이기'를 눌렀을 때만 (1.65.23)
-    if (ncmAdding) h += '<textarea id="ncmIn" rows="2" placeholder="나중에 든 생각을 덧붙여 봐"></textarea>' +
+    // 입력 상자는 '곁글 쓰기'를 눌렀을 때만 (1.65.23)
+    if (ncmAdding) h += '<textarea id="ncmIn" rows="2" placeholder="나중에 든 생각을 곁글로 남겨 봐"></textarea>' +
       '<div class="ncm-btns"><button class="ghost" data-act="ncmAddCancel" data-id="' + n.id + '">취소</button>' +
       '<button class="ghost" data-act="ncmAdd" data-id="' + n.id + '">저장</button></div></div>';
-    else h += '<button class="ghost" data-act="ncmAddOpen" data-id="' + n.id + '">덧붙이기</button></div>';
+    else h += '<button class="ghost" data-act="ncmAddOpen" data-id="' + n.id + '">곁글 쓰기</button></div>';
     return h;
   }
 
