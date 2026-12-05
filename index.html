@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.16">
+<meta name="jb-build" content="1.65.18">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -298,6 +298,16 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .review-line { text-align: justify; -webkit-text-align-last: left; text-align-last: left; word-break: break-all; line-break: strict; overflow-wrap: anywhere; }
 .review-line:empty { min-height: 1em; }
 .extra { margin-bottom: 20px; }
+/* 심필 덧붙임 (1.65.18) */
+.ncm { margin: 18px 0 6px; }
+.ncm-l { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; margin-bottom: 9px; }
+.ncm-item { border-left: 2px solid var(--line); padding: 1px 0 1px 13px; margin-bottom: 14px; }
+.ncm-d { display: flex; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.ncm-x { margin-left: auto; font-size: 11px; color: var(--muted); padding: 2px 4px; }
+.ncm-x.armed { color: #E08A7A; }
+.ncm-t { font-size: 14.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-all; line-break: strict; overflow-wrap: anywhere; }
+.ncm textarea { width: 100%; font-size: 14.5px; }
+.ncm .ghost { margin-top: 6px; }
 .extra-l { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; margin-bottom: 7px; }
 .extra-b { font-size: 14.5px; line-height: 1.85; border-left: 2px solid var(--line); padding-left: 13px; text-align: justify; -webkit-text-align-last: left; text-align-last: left; word-break: break-all; line-break: strict; overflow-wrap: anywhere; }
 .ghost.danger { color: #E08A7A; border-color: #6B3A34; }
@@ -1613,7 +1623,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.16"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.18"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2454,7 +2464,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     // 1.65.7: 새로 온 사람은 이번 버전 업데이트 안내창을 건너뜀 (일러두기를 보면 되니까)
     try { localStorage.setItem(SEEN_KEY, BUILD); } catch (e) {}
     // 1.65.6: 처음 여는 기기면 로그인 창을 먼저 띄우고, 그 창(이어지는 이메일·합치기 창 포함)이 다 닫히면 안녕 창
-    if (syncLS(SYNC_ON_KEY) !== "1" && syncLS(LOGIN_ASKED_KEY) !== "1") {
+    if (syncShouldAsk()) {
       syncAskLogin();
       var quiet = 0, wait = setInterval(function () {
         quiet = mroot.innerHTML.trim() ? 0 : quiet + 1;
@@ -3425,6 +3435,26 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     setTimeout(function () { var t = document.getElementById("nText"); if (t) t.focus(); }, 60);
   }
 
+  // 심필 덧붙임: 다 쓴 심필에 나중에 짧게 붙이는 메모. n.comments = [{ id, text, at(ISO) }], 오래된 것부터 (1.65.18)
+  function ncmWhen(at) {
+    var t = new Date(at);
+    if (isNaN(t.getTime())) return "";
+    var p = function (x) { return String(x).padStart(2, "0"); };
+    return t.getFullYear() + ". " + p(t.getMonth() + 1) + ". " + p(t.getDate()) + ".  " + p(t.getHours()) + ":" + p(t.getMinutes());
+  }
+  function ncmHtml(n) {
+    var cs = n.comments || [];
+    var h = '<div class="ncm"><div class="ncm-l">덧붙임' + (cs.length ? " <b>" + cs.length + "</b>" : "") + "</div>";
+    cs.forEach(function (c) {
+      h += '<div class="ncm-item"><div class="ncm-d"><span>' + ncmWhen(c.at) + '</span>' +
+        '<button class="ncm-x" data-act="ncmDel" data-id="' + n.id + '" data-v="' + esc(c.id) + '">지우기</button></div>' +
+        '<div class="ncm-t">' + esc(c.text) + "</div></div>";
+    });
+    h += '<textarea id="ncmIn" rows="2" placeholder="나중에 든 생각을 덧붙여 봐"></textarea>' +
+      '<button class="ghost" data-act="ncmAdd" data-id="' + n.id + '">덧붙이기</button></div>';
+    return h;
+  }
+
   function noteDetail(n) {
     var h = '<div class="note-box paper">';
     if (n.drawId && drawCache[n.drawId]) {
@@ -3438,6 +3468,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         return '<button class="tag dark" data-act="tag" data-back="note" data-id="' + n.id + '" data-v="' + esc(t) + '">' + esc(t) + "</button>";
       }).join("") + "</div>";
     }
+    h += ncmHtml(n);
     var nbk = n.bookId ? bookOf(n.bookId) : null;
     if (n.drawId && drawCache[n.drawId]) h += '<button class="ghost" data-act="saveDraw" data-id="' + n.id + '">그림 저장</button>';
     if (nbk) h += '<button class="ghost" data-act="toBookFromNote" data-id="' + n.id + '">' + esc(nbk.title) + ' 정보 보기</button>';
@@ -4001,6 +4032,31 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       case "copyQuote": {
         var cq = quoteOf(id);
         if (cq) copyText(plainText(cq.text));
+        break;
+      }
+      case "ncmAdd": {
+        var an = noteOf(id), ain = document.getElementById("ncmIn");
+        var atx = ain ? trimEnd(ain.value) : "";
+        if (!an) break;
+        if (!atx.trim()) { toast("아무것도 안 썼어"); break; }
+        an.comments = (an.comments || []).concat([{ id: uid(), text: atx, at: new Date().toISOString() }]);
+        persist(); render();
+        var mb = mroot.querySelector(".modal") || null, mtop = mb ? mb.scrollTop : 0;
+        noteDetail(an);
+        mb = mroot.querySelector(".modal"); if (mb) mb.scrollTop = mtop;
+        break;
+      }
+      case "ncmDel": {
+        var dn = noteOf(id);
+        if (!dn) break;
+        if (!t.dataset.armed) { t.dataset.armed = "1"; t.classList.add("armed"); t.textContent = "한 번 더 누르면 지워져"; break; }
+        var cid = t.dataset.v;
+        dn.comments = (dn.comments || []).filter(function (c) { return c.id !== cid; });
+        if (!dn.comments.length) delete dn.comments;
+        persist(); render();
+        var mb2 = mroot.querySelector(".modal") || null, mtop2 = mb2 ? mb2.scrollTop : 0;
+        noteDetail(dn);
+        mb2 = mroot.querySelector(".modal"); if (mb2) mb2.scrollTop = mtop2;
         break;
       }
       case "copyNote": {
@@ -4651,6 +4707,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       drawId: form.drawId || "",
       editedAt: new Date().toISOString()
     };
+    if (form.comments && form.comments.length) n.comments = form.comments;
     if (form.draw) {
       if (!n.drawId) n.drawId = uid();
       drawStorePut(n.drawId, form.draw);
@@ -5346,17 +5403,25 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   });
   // 로그인 안 한 사람에게 처음 한 번만 로그인 창 (1.65.0). 안내창이 떠 있으면 그걸 닫은 다음에
   var LOGIN_ASKED_KEY = "jeokbarim-login-asked";
+  // 로그인 창을 띄울지: 로그인 안 된 상태에서, 처음 여는 기기거나 이 기기에서 로그인했다가 로그아웃한 경우 (1.65.17)
+  // 한 번도 로그인 안 하고 '나중에'를 누른 사람은 다시 안 띄움
+  function syncShouldAsk() {
+    if (syncLS(SYNC_ON_KEY) === "1") return false;
+    if (syncLS(LOGIN_ASKED_KEY) !== "1") return true;
+    return !!(syncLS(SYNC_LAST_KEY) || syncLS(SYNC_OWNER_KEY));
+  }
   function syncAskLogin() {
-    if (syncLS(SYNC_ON_KEY) === "1" || syncLS(LOGIN_ASKED_KEY) === "1") return;
+    if (!syncShouldAsk()) return;
+    var first = syncLS(LOGIN_ASKED_KEY) !== "1"; // 설명은 처음 한 번만, 그다음부터는 버튼만 (1.65.17)
     syncLS(LOGIN_ASKED_KEY, "1");
     syncLoadFirebase(function () {});
     openModal("로그인",
-      '<p class="sy-p">로그인하면 다른 기기와 연동 가능해(같은 이메일로!).<br>나중에 자취 탭에서도 로그인할 수 있어.</p>' +
+      (first ? '<p class="sy-p">로그인하면 다른 기기와 연동 가능해(같은 이메일로!).<br>나중에 자취 탭에서도 로그인할 수 있어.</p>' : '') +
       '' + syncLoginBtns() +
       '<button class="pastelink" data-act="close">나중에</button>', "center");
   }
   function syncAskLoginLater() {
-    if (syncLS(SYNC_ON_KEY) === "1" || syncLS(LOGIN_ASKED_KEY) === "1") return;
+    if (!syncShouldAsk()) return;
     if (!mroot.querySelector(".changelog")) { syncAskLogin(); return; }
     // 안내창을 닫으면 그다음에
     var wait = setInterval(function () {
