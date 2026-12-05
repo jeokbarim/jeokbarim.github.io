@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.23">
+<meta name="jb-build" content="1.65.24">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1637,7 +1637,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.23"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.24"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3462,7 +3462,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   var ncmEditing = null; // 고치는 중인 덧붙임 id (1.65.21)
   function ncmHtml(n) {
     var cs = n.comments || [];
-    var h = '<div class="ncm"><div class="ncm-l">덧붙임' + (cs.length ? " <b>" + cs.length + "</b>" : "") + "</div>";
+    // 덧붙인 게 없으면 '덧붙임' 제목은 안 보임 (1.65.24)
+    var h = '<div class="ncm">' + (cs.length ? '<div class="ncm-l">덧붙임 <b>' + cs.length + "</b></div>" : "");
     cs.forEach(function (c) {
       if (ncmEditing === c.id) {
         h += '<div class="ncm-item"><div class="ncm-d"><span>' + ncmWhen(c.at) + '</span></div>' +
