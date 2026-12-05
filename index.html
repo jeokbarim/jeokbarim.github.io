@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.29">
+<meta name="jb-build" content="1.65.30">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1641,13 +1641,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.29"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.30"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
-    "1. 이제 책을 검색하고 표지를 달 수 있어!",
-    "2. 로그인으로 기기 간 연동이 가능해졌어.",
-    "3. 필사 탭에서 구절을 등록할 때 사진을 첨부할 수 있어. 여러 장을 올리면 넘겨서 볼 수 있어."
+    "1. 책 검색 가능! 책 정보 화면에서 표지 누르면 크게 볼 수 있어.",
+    "2. 심필에 곁글(댓글)을 달 수 있어.",
+    "3. 로그인 창에 마지막으로 로그인한 방법이 '최근'으로 표시돼. 아이폰 원래 기능인 암호 자동 저장으로 해 두면 좋아.\n\u00a0"
   ];
   var DAILY_KEY = "jeokbarim-daily-pick";
   function pickDailyQuote(forceNew) {
