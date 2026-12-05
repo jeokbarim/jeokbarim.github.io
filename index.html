@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.15">
+<meta name="jb-build" content="1.65.16">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -180,6 +180,12 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .bkwrap { position: relative; }
 .cover-row { display: flex; gap: 14px; align-items: flex-start; margin: -4px 0 14px; }
 .cover-row .cover-l { flex: none; margin: 0; }
+/* 책 정보에서 표지 눌러 크게 보기 (1.65.16) */
+.cover-row .cover-l { cursor: zoom-in; }
+.coverzoom { position: fixed; inset: 0; z-index: 95; background: rgba(4,12,13,0.92); display: flex; align-items: center; justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); cursor: zoom-out; animation: czIn .16s ease-out; }
+.coverzoom img { display: block; width: 100%; height: 100%; max-width: 480px; object-fit: contain; }
+@keyframes czIn { from { opacity: 0; } to { opacity: 1; } }
 .cover-row .cover-info { flex: 1; min-width: 0; padding-top: 2px; }
 .cover-row .cover-info > div:first-child { margin-top: 0 !important; }
 .cover-row .cover-info > div:last-child { margin-bottom: 0 !important; }
@@ -1607,7 +1613,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.15"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.16"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3482,7 +3488,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         return '<div class="review-line">' + escKeepIndent(line) + "</div>";
       }).join("") + "</div>" : "";
     // 표지가 있으면 오른쪽에 지은이·별점·날짜·태그를 두고, 감상은 그 아래 넓은 폭으로 (1.62.1)
-    if (b.cover) h += '<div class="cover-row">' + coverImg(b.cover, "cover-l") + '<div class="cover-info">';
+    if (b.cover) h += '<div class="cover-row">' + coverImg(b.cover, "cover-l").replace("<img ", '<img data-act="coverZoom" ') + '<div class="cover-info">';
     if (b.author) h += '<div style="color:var(--paper);font-size:13.5px;margin:-10px 0 12px">' + esc(b.author) + "</div>";
     h += '<div class="meta" style="margin-bottom:16px"><span class="st" style="color:var(--muted)">' + STATUS[b.status] + "</span>";
     var sd = starsDisplay(b.rating);
@@ -4172,6 +4178,16 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         else (form.photoGone = form.photoGone || []).push(v);
         qPhotoRender();
         break;
+      case "coverZoom":
+        // 표지를 화면 가득 크게. 아무 데나 누르면 닫힘 (1.65.16)
+        if (t.currentSrc || t.src) {
+          var cz = document.createElement("div");
+          cz.className = "coverzoom";
+          cz.innerHTML = '<img src="' + esc(t.currentSrc || t.src) + '" alt="">';
+          cz.addEventListener("click", function (ev) { ev.stopPropagation(); cz.remove(); });
+          document.body.appendChild(cz);
+        }
+        break;
       case "viewPhoto":
         if (drawCache[v]) openModal("사진", '<img class="photo-big" src="' + drawCache[v] + '" alt="">');
         break;
@@ -4842,6 +4858,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   });
 
   document.addEventListener("keydown", function (e) {
+    var czOpen = document.querySelector(".coverzoom");
+    if (e.key === "Escape" && czOpen) { czOpen.remove(); return; }
     if (e.key === "Escape" && mroot.innerHTML) requestClose();
     if (e.key === "Enter" && isDateField(e.target) && !e.target.readOnly) {
       e.preventDefault();
