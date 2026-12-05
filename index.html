@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.30">
+<meta name="jb-build" content="1.65.31">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -398,10 +398,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   background: rgba(12,36,39,0.86); color: var(--paper); font-size: 14px; letter-spacing: 0.02em;
   border: 2px dashed var(--paper); }
 .fab { position: absolute; right: 17px; bottom: 60px; z-index: 20; display: flex; flex-direction: column; gap: 9px; align-items: flex-end; }
-.scrollBottomBtn.inbody { right: 17px; bottom: calc(58px + env(safe-area-inset-bottom)); }
+.scrollBottomBtn.inbody { right: max(17px, calc((100vw - 620px) / 2 + 17px)); bottom: calc(58px + env(safe-area-inset-bottom)); }
 .fab button { background: var(--paper); color: #1B2A2C; font-weight: 700; font-size: 13px; padding: 10px 15px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }
 .fab button.alt { background: var(--paper); color: #1F2B2C; }
-.scrollBottomBtn { position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 42px; height: 42px; border-radius: 50%; background: var(--ink); border: 1px solid var(--line); color: var(--paper); font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.4); z-index: 30; }
+.scrollBottomBtn { position: fixed; right: max(20px, calc((100vw - 620px) / 2 + 20px)); /* 넓은 화면에서도 620px 앱 기둥 안쪽에 (1.65.31) */ bottom: calc(24px + env(safe-area-inset-bottom)); width: 42px; height: 42px; border-radius: 50%; background: var(--ink); border: 1px solid var(--line); color: var(--paper); font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.4); z-index: 30; }
 
 .ov { position: fixed; inset: 0; z-index: 40; background: rgba(6,18,20,0.74); display: flex; align-items: flex-end; justify-content: center; }
 .modal { width: 100%; max-width: 620px; max-height: 92%; overflow-y: auto; background: var(--panel); border-top: 2px solid var(--paper); padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); }
@@ -1641,7 +1641,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.30"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.31"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
