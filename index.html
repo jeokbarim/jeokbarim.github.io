@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.31">
+<meta name="jb-build" content="1.65.33">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -335,9 +335,7 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .devconsole { margin-top: 8px; max-height: 190px; overflow-y: auto; background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 2px; padding: 9px 10px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; line-height: 1.7; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
 .devconsole .err { color: #E08A7A; }
 .pastelink { display: block; margin-left: auto; margin-top: 8px; padding: 6px 0; font-size: 11px; color: var(--muted); border: none; background: none; text-decoration: underline; text-underline-offset: 3px; }
-.iorow { display: flex; gap: 8px; }
-.iorow .ghost { flex: 1 1 0; width: auto; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
-.importlabel { display: block; position: relative; text-align: center; cursor: pointer; }
+.importlabel { display: block; position: relative; text-align: center; cursor: pointer; line-height: normal; }
 .importlabel input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .wherewrap { position: relative; }
 .wherewrap input { padding-right: 32px; }
@@ -1641,13 +1639,14 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.31"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.33"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
     "1. 책 검색 가능! 책 정보 화면에서 표지 누르면 크게 볼 수 있어.",
     "2. 심필에 곁글(댓글)을 달 수 있어.",
-    "3. 로그인 창에 마지막으로 로그인한 방법이 '최근'으로 표시돼. 아이폰 원래 기능인 암호 자동 저장으로 해 두면 좋아.\n\u00a0"
+    "3. 로그인 창에 마지막으로 로그인한 방법이 '최근'으로 표시돼. 아이폰 원래 기능인 암호 자동 저장으로 해 두면 좋아.",
+    "4. 자취 탭 백업 파일 버튼 이름을 '백업 파일과 이 기록 합치기', '백업 파일을 이 기록 위에 덮어쓰기'로 바꿨어.\n\u00a0"
   ];
   var DAILY_KEY = "jeokbarim-daily-pick";
   function pickDailyQuote(forceNew) {
@@ -2403,11 +2402,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (guideOpen) {
       h += '<div style="height:14px"></div>';
       h += '<button class="ghost" data-act="exportJson">백업</button>';
-      h += '<div class="iorow">' +
-        '<label class="ghost importlabel">백업 파일 합치기' +
+      h += '<label class="ghost importlabel">백업 파일과 이 기록 합치기' +
         '<input type="file" id="mergeIn" accept=".json,application/json"></label>' +
-        '<label class="ghost importlabel">백업 파일 덮어쓰기' +
-        '<input type="file" id="fileIn" accept=".json,application/json"></label></div>';
+        '<label class="ghost importlabel">백업 파일을 이 기록 위에 덮어쓰기' +
+        '<input type="file" id="fileIn" accept=".json,application/json"></label>';
       h += '<button class="ghost danger" data-act="wipeAll">모든 기록 삭제하기</button>';
       h += '<button class="pastelink" data-act="pasteRestore">파일 불러오기가 안 될 때</button>';
     }
@@ -4999,6 +4997,26 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       normalizeDateField(e.target);
       e.target.blur();
     }
+  });
+  // iOS: 키보드가 내려간 뒤 화면은 제자리로 보이는데 터치 위치만 위로 밀려서 다른 버튼이 눌리는 문제 (1.65.33)
+  // 이 앱은 문서(window)가 스크롤될 일이 없어서, 글 치는 칸이 아닐 때 0,0으로 되돌려 터치 위치를 맞춤
+  function isTypingField(el) {
+    if (!el) return false;
+    if (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+    return el.tagName === "INPUT" && !el.readOnly && !/^(button|checkbox|radio|file|range|submit|reset|color)$/i.test(el.type);
+  }
+  function resyncViewport() {
+    setTimeout(function () {
+      if (isTypingField(document.activeElement)) return;
+      window.scrollTo(0, 0);
+    }, 80);
+  }
+  document.addEventListener("focusout", resyncViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resyncViewport);
+  // 달력 여는 날짜 칸(읽기 전용)은 눌러도 포커스를 안 잡게 해서 키보드 위 막대가 화면을 밀지 않게
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "INPUT" && t.readOnly && t.getAttribute("data-act") === "openCal") t.blur();
   });
   // 칸에서 손을 떼면 정리
   document.addEventListener("focusout", function (e) {
