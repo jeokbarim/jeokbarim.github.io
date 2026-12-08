@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.33">
+<meta name="jb-build" content="1.65.34">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -407,6 +407,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .modal.snapback { transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
 .modal.closing { transition: transform 0.3s cubic-bezier(0.4, 0, 0.9, 0.5); }
 .ov.closing { transition: background 0.3s ease; background: rgba(6,18,20,0); }
+/* 창이 다른 창으로 바뀌거나 닫힐 때 앞 창을 잠깐 위에 두고 흐리게 지움 (1.65.34) */
+.ov-ghost { position: fixed; inset: 0; z-index: 41; pointer-events: none; }
+.ov-ghost .ov { transition: opacity 0.22s ease; }
+.ov-ghost.fade .ov { opacity: 0; }
 /* 한 탭 안에서는 라벨·버튼·입력칸까지 모두 그 탭의 서체 */
 .modal.mj, .modal.mj input, .modal.mj textarea, .modal.mj .rich, .modal.mj button, .modal.mj label
   { font-family: 'BookkMyungjo','Gowun Batang','AppleMyungjo','Batang',serif; }
@@ -1639,7 +1643,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.33"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.34"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2110,8 +2114,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       else { dN++; dB += drawCache[ck].length; }
     }
     h += '<div class="devinfo" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(78,106,103,0.45)">그림 ' + dN +
-      "장 &nbsp;<b>" + fmtKB(dB) + "</b></div>";
-    h += '<div class="devinfo">사진 ' + pN + "장 &nbsp;<b>" + fmtKB(pB) + "</b></div>";
+      "장 &nbsp;<b>" + fmtKB(dB) + "</b><br>" + // 사진 줄을 따로 두면 .devinfo의 margin-top:-14px 때문에 그림 줄에 겹쳐서 한 칸으로 (1.65.34)
+      "사진 " + pN + "장 &nbsp;<b>" + fmtKB(pB) + "</b></div>";
     h += '<div class="devinfo" style="margin-top:8px">  ' +
       (realQuota
         ? "기기 &nbsp;<b>" + fmtKB(realQuota.used) + "</b> / " + fmtKB(realQuota.cap)
@@ -2680,16 +2684,38 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       var h = (dTitle ? '<div class="draft-ttl">' + dTitle + "</div>" : "") +
         '<div class="cl-btns" style="margin-top:0"><button class="ghost" data-act="draftDiscard">닫기</button>' +
         '<button class="save" data-act="draftKeep">임시 저장</button></div>';
+      fadeOutModal(); // 쓰던 화면이 흐려지며 확인창으로 (1.65.34)
       openModal("", h, "center bare");
       return;
     }
     pendingClose = false;
     animateCloseModal();
   }
+  // 지금 떠 있는 창을 mroot 밖으로 옮겨 흐리게 지움. 그 아래에 다음 화면(앞 창·확인창·빈 화면)이 먼저 그려짐 (1.65.34)
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function fadeOutModal() {
+    var ov = mroot.querySelector(".ov");
+    if (!ov || ov.classList.contains("closing") || reduceMotion) return;
+    var ae = document.activeElement;
+    if (ae && mroot.contains(ae) && ae.blur) ae.blur();
+    var md = ov.querySelector(".modal"), top = md ? md.scrollTop : 0;
+    Array.prototype.forEach.call(ov.querySelectorAll("[id]"), function (el) { el.removeAttribute("id"); });
+    var g = document.createElement("div");
+    g.className = "ov-ghost";
+    g.setAttribute("aria-hidden", "true");
+    g.appendChild(ov);
+    document.body.appendChild(g);
+    if (md) md.scrollTop = top;
+    void g.offsetWidth;
+    g.classList.add("fade");
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 260);
+  }
   function animateCloseModal() {
     var modal = mroot.querySelector(".modal");
     var ov = mroot.querySelector(".ov");
     if (!modal) { closeModal(); return; }
+    // 고치기 화면처럼 닫으면 앞 창으로 돌아가는 경우: 미끄러져 내려간 뒤 앞 창이 툭 뜨지 않게, 앞 창 위에서 흐려지며 닫힘 (1.65.34)
+    if (backToBook || backToQuote) { closeModal(); return; }
     modal.classList.remove("dragging", "snapback");
     modal.classList.add("closing");
     if (ov) ov.classList.add("closing");
@@ -2776,6 +2802,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     backToBook = null;
     var backQ = backToQuote;
     backToQuote = null;
+    fadeOutModal();
     mroot.innerHTML = "";
     form = {};
     if (typeof syncReAsk === "function") syncReAsk();
