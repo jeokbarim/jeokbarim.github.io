@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.34">
+<meta name="jb-build" content="1.65.35">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1643,7 +1643,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.34"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.35"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -1943,11 +1943,14 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (!box) return;
     if (el.scrollHeight <= box + 1) return;
     // 진한 표시 같은 서식을 지키면서 자르려면, 글자 마디마다 뒤에서부터 지워 나감
-    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-    var nodes = [], t;
-    while ((t = walker.nextNode())) nodes.push({ node: t, text: t.nodeValue });
-    var total = 0;
-    nodes.forEach(function (n) { total += n.text.length; });
+    // 글자 없는 줄바꿈(<br>)·들여쓰기 칸도 잘린 자리 뒤에 있으면 숨겨야 함.
+    // 안 숨기면 빈 줄이 남아 몇 글자를 남기든 2줄을 넘고 → 말줄임표 없이 통째로 잘려 보였음
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null, false);
+    var nodes = [], blanks = [], t, total = 0;
+    while ((t = walker.nextNode())) {
+      if (t.nodeType === 3) { nodes.push({ node: t, text: t.nodeValue }); total += t.nodeValue.length; }
+      else if (t.tagName === "BR" || (t.classList && t.classList.contains("indent"))) blanks.push({ node: t, at: total });
+    }
     function showFirst(k) {
       var left = k;
       nodes.forEach(function (n) {
@@ -1955,6 +1958,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (n.text.length <= left) { n.node.nodeValue = n.text; left -= n.text.length; }
         else { n.node.nodeValue = n.text.slice(0, left); left = 0; }
       });
+      blanks.forEach(function (b) { b.node.style.display = b.at >= k ? "none" : ""; });
       // 끝에 말줄임표
       for (var i = nodes.length - 1; i >= 0; i--) {
         if (nodes[i].node.nodeValue) {
