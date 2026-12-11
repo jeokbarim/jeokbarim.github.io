@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.37">
+<meta name="jb-build" content="1.65.38">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -610,6 +610,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .keepbtn { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted);
   background: none; border: 1px solid var(--line); border-radius: 2px; padding: 7px 12px; margin: 0 0 13px; }
 .keepbtn i { font-style: normal; font-size: 11px; }
+.titlekeep { display: flex; gap: 8px; align-items: stretch; }
+.titlekeep input { flex: 1; }
+.titlekeep .keepbtn { flex: none; margin: 0; height: 44px; }
 .keepbtn.on { color: var(--paper); border-color: var(--paper); }
 .quote { position: relative; }
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 20px; }
@@ -1645,7 +1648,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.37"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.38"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3130,7 +3133,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   function bookForm(b) {
     form = b ? JSON.parse(JSON.stringify(b)) : { id: null, status: "reading", rating: null, startedAt: today(), finishedAt: "" };
     form.draw = (b && b.drawId && drawCache[b.drawId]) ? drawCache[b.drawId] : "";
-    var h = '<div class="f bkwrap"><label>제목</label><input id="fTitle" autocomplete="off" value="' + esc(b ? b.title : "") + '"><div id="fTitleList"></div></div>';
+    // 아낌 버튼은 제목 칸 오른쪽에 (1.65.38)
+    var h = '<div class="f bkwrap"><label>제목</label><div class="titlekeep"><input id="fTitle" autocomplete="off" value="' + esc(b ? b.title : "") + '">' +
+      '<button type="button" class="keepbtn' + (form.keep ? " on" : "") + '" data-act="keepToggle"><i>\u2605</i> 아낌</button></div><div id="fTitleList"></div></div>';
     h += '<div class="f"><label>지은이</label><input id="fAuthor" value="' + esc(b ? b.author : "") + '"></div>';
     h += '<div id="fCoverBox"></div>';
     h += '<div class="f"><div class="filters" id="fStatus" style="margin-bottom:0">' + statusHtml(form.status) + "</div></div>";
@@ -3152,7 +3157,6 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<div class="f"><label>감상</label><textarea id="fReview" rows="5">' + esc(b ? b.review : "") + "</textarea></div>";
     h += '<div class="f"><label>어울리는 노래</label><input id="fSong" value="' + esc(b && b.song ? b.song : "") + '"></div>';
     h += '<div class="f"><label>내가 주인공이라면?</label><textarea id="fImagine" rows="2">' + esc(b && b.imagine ? b.imagine : "") + "</textarea></div>";
-    h += '<button type="button" class="keepbtn' + (form.keep ? " on" : "") + '" data-act="keepToggle"><i>\u2605</i> 아낌</button>';
     h += '<div class="f tagwrap"><label>태그 (쉼표로 구분)</label><input id="fTags" autocomplete="off" value="' + esc(b && b.tags ? b.tags.join(", ") : "") + '"></div>';
     h += drawPanelHtml();
     h += '<button class="save" data-act="saveBook">저장</button>';
