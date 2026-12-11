@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.35">
+<meta name="jb-build" content="1.65.37">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -605,6 +605,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   font-family: 'KkuBulLim', 'Pretendard', sans-serif;
   font-size: 11px; line-height: 1; color: var(--paper); }
 .note-t .keepstar { color: var(--paper); }
+.mh h2 .keepstar { color: var(--paper); font-size: 13px; margin-right: 6px; vertical-align: 2px; }
+.book-t .keepstar { color: var(--paper); font-size: 12px; margin-right: 5px; vertical-align: 1px; }
 .keepbtn { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted);
   background: none; border: 1px solid var(--line); border-radius: 2px; padding: 7px 12px; margin: 0 0 13px; }
 .keepbtn i { font-style: normal; font-size: 11px; }
@@ -703,7 +705,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   var STATUS = { reading: "읽는 중", done: "완독", paused: "덮어둠" };
   var state = { books: [], quotes: [], notes: [], words: [] };
   var pickMode = null, picked = {};
-  var tab = "shelf", filter = "all", sortMode = "recent", lastDateSort = "recent", lastRateSort = "ratingDesc", qSortMode = "recent", nSortMode = "recent", wSortMode = "recent", query = "", shuffleSeed = null, dailyExpanded = false, dailyMore = false, bqSortMode = "add", qKeep = false, nKeep = false, wKeep = false, guideOpen = false, devOpen = false, consoleOpen = false, backToBook = null, backToBookBottom = false, storageOk = true;
+  var tab = "shelf", filter = "all", sortMode = "recent", lastDateSort = "recent", lastRateSort = "ratingDesc", qSortMode = "recent", nSortMode = "recent", wSortMode = "recent", query = "", shuffleSeed = null, dailyExpanded = false, dailyMore = false, bqSortMode = "add", qKeep = false, bKeep = false, nKeep = false, wKeep = false, guideOpen = false, devOpen = false, consoleOpen = false, backToBook = null, backToBookBottom = false, storageOk = true;
 
   /* ── 저장 ── */
   function load() {
@@ -1345,7 +1347,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     var n = state.quotes.filter(function (x) { return x.bookId === b.id; }).length;
     var h = '<button class="book ' + b.status + (b.cover ? " hascover" : "") + '" data-act="openBook" data-id="' + b.id + '">';
     if (b.cover) h += coverImg(b.cover, "cover-s") + '<div class="book-body">';
-    h += '<div class="book-t">' + esc(b.title) + "</div>";
+    h += '<div class="book-t">' + (b.keep ? '<span class="keepstar">\u2605</span>' : "") + esc(b.title) + "</div>";
     if (b.author) h += '<div class="book-a">' + esc(b.author) + "</div>";
     h += '<div class="meta"><span class="st ' + b.status + '">' + STATUS[b.status] + "</span>";
     var sd = starsDisplay(b.rating);
@@ -1643,7 +1645,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.35"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.37"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -1764,7 +1766,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     } else if (tab === "shelf") {
       var onDate = sortMode === "recent" || sortMode === "oldest";
       h += '<div class="sec sec-row head" style="border-bottom:1px solid var(--line);padding:5px 0;margin-bottom:19px"><span>모은 책 <b>' +
-        state.books.length + '</b></span>' +
+        (bKeep ? state.books.filter(function (x) { return x.keep; }).length : state.books.length) + '</b></span>' +
         '<button class="sorttoggle' + (onDate ? " on" : "") + '" data-act="sortCycle"><span class="ar">⇅</span> ' +
         (lastDateSort === "oldest" ? "오래된 순" : "최근순") + "</button>" +
         '<button class="sorttoggle' + (onDate ? "" : " on") + '" data-act="rateCycle"><span class="ar">⇅</span> ' +
@@ -1775,6 +1777,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       [["all", "전체"], ["reading", "읽는 중"], ["done", "완독"], ["paused", "덮어둠"]].forEach(function (p) {
         h += '<button class="chip' + (filter === p[0] ? " on" : "") + '" data-act="filter" data-v="' + p[0] + '">' + p[1] + "</button>";
       });
+      // 책장 머리줄은 버튼이 꽉 차서, 아낌 거르기는 상태 칩 줄 끝에 둠 (1.65.37)
+      h += '<button class="chip' + (bKeep ? " on" : "") + '" data-act="bKeep" data-v="' + (bKeep ? "" : "1") + '">\u2605 아낌</button>';
       h += "</div>";
       function keyDate(x) {
         if (x.status === "done" && x.finishedAt) return x.finishedAt;
@@ -1791,7 +1795,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (bv == null) return -1;
         return desc ? (bv - av) : (av - bv);
       }
-      var shelf = state.books.filter(function (b) { return filter === "all" || b.status === filter; })
+      var shelf = state.books.filter(function (b) { return (filter === "all" || b.status === filter) && (!bKeep || b.keep); })
         .sort(function (a, b) {
           if (sortMode === "ratingDesc") return ratingSort(a, b, true) || dateSort(a, b);
           if (sortMode === "ratingAsc") return ratingSort(a, b, false) || dateSort(a, b);
@@ -1875,7 +1879,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         : '<div class="empty hs"><b>휑•••</b></div>';
       if (ws.length > 6) h += '<button class="scrollBottomBtn inbody" data-act="scrollBody" aria-label="맨 아래로">↓</button>';
     } else if (tab === "keep") {
-      var keepN = state.quotes.filter(function (x) { return x.keep; }).length +
+      var keepN = state.books.filter(function (x) { return x.keep; }).length +
+        state.quotes.filter(function (x) { return x.keep; }).length +
         state.notes.filter(function (x) { return x.keep; }).length +
         (state.words || []).filter(function (x) { return x.keep; }).length;
       h += '<div class="sec sec-row" style="border-bottom:1px solid var(--line);padding:7px 0;margin-bottom:15px"><span>\u2605 아낌 <b>' + keepN + '</b></span>' +
@@ -2330,13 +2335,21 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
       return ts(b) - ts(a);
     });
+    var bks = state.books.filter(function (x) { return x.keep; }).sort(function (a, b) {
+      function kd(x) { return (x.status === "done" && x.finishedAt) ? x.finishedAt : (x.startedAt || x.createdAt || ""); }
+      return String(kd(b)).localeCompare(String(kd(a)));
+    });
     var h = "";
+    if (bks.length) {
+      h += '<div class="sec" style="margin-top:0">책 <b>' + bks.length + "</b></div>";
+      h += bks.map(bookRow).join("");
+    }
     if (qs.length) {
-      h += '<div class="sec mj" style="margin-top:0">구절 <b>' + qs.length + "</b></div>";
+      h += '<div class="sec mj" style="margin-top:' + (h ? "26px" : "0") + '">구절 <b>' + qs.length + "</b></div>";
       h += '<div class="keeplist">' + qs.map(function (q, i) { return quoteCard(q, i, { flat: true }); }).join("") + "</div>";
     }
     if (ns.length) {
-      h += '<div class="sec kb"' + (qs.length ? ' style="margin-top:26px"' : ' style="margin-top:0"') + '>심필 <b>' + ns.length + "</b></div>";
+      h += '<div class="sec kb"' + (h ? ' style="margin-top:26px"' : ' style="margin-top:0"') + '>심필 <b>' + ns.length + "</b></div>";
       h += '<div class="keeplist">' + ns.map(function (n) {
         return '<div class="note-box"><button class="note" data-act="openNote" data-id="' + n.id + '">' +
           (n.drawId && drawCache[n.drawId] ? '<img class="note-img" src="' + drawCache[n.drawId] + '" alt="">' : "") +
@@ -2376,6 +2389,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     months.forEach(function (m) { max = Math.max(max, tally[m].done + tally[m].q); });
 
     var keptQ = state.quotes.filter(function (x) { return x.keep; });
+    var keptB = state.books.filter(function (x) { return x.keep; });
     var keptN = state.notes.filter(function (x) { return x.keep; });
     var keptW = (state.words || []).filter(function (x) { return x.keep; });
     var h = '<div class="nums">';
@@ -2385,7 +2399,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<div class="num"><div class="v">' + (state.words || []).length + "<small>개</small></div><div class=\"l\">모은 단어</div></div>";
     h += "</div>";
     h += '<button class="ghost" data-act="keepAll" style="margin-top:14px;color:var(--paper)">\u2605 아낌 <b>' +
-      (keptQ.length + keptN.length + keptW.length) + "</b></button>";
+      (keptB.length + keptQ.length + keptN.length + keptW.length) + "</b></button>";
     h += '<div class="tags" style="margin-top:22px">';
     top.forEach(function (p) {
       h += '<button class="tag dark" data-act="tagOnly" data-v="' + esc(p[0]) + '">' +
@@ -3138,6 +3152,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<div class="f"><label>감상</label><textarea id="fReview" rows="5">' + esc(b ? b.review : "") + "</textarea></div>";
     h += '<div class="f"><label>어울리는 노래</label><input id="fSong" value="' + esc(b && b.song ? b.song : "") + '"></div>';
     h += '<div class="f"><label>내가 주인공이라면?</label><textarea id="fImagine" rows="2">' + esc(b && b.imagine ? b.imagine : "") + "</textarea></div>";
+    h += '<button type="button" class="keepbtn' + (form.keep ? " on" : "") + '" data-act="keepToggle"><i>\u2605</i> 아낌</button>';
     h += '<div class="f tagwrap"><label>태그 (쉼표로 구분)</label><input id="fTags" autocomplete="off" value="' + esc(b && b.tags ? b.tags.join(", ") : "") + '"></div>';
     h += drawPanelHtml();
     h += '<button class="save" data-act="saveBook">저장</button>';
@@ -3660,6 +3675,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     h += '<button class="del" data-act="delBook" data-id="' + b.id + '">서가에서 지우기</button>';
     if (qs.length + bns.length + bws.length > 3) h += '<button class="scrollBottomBtn" data-act="scrollBottom" aria-label="맨 아래로">↓</button>';
     openModal(b.title, h);
+    // 아낌한 책은 상세 창 제목 왼쪽에도 별 (1.65.37)
+    if (b.keep) { var bh2 = mroot.querySelector(".mh h2"); if (bh2) bh2.insertAdjacentHTML("afterbegin", '<span class="keepstar">\u2605</span>'); }
     modalKind = "book";
     addEditPencil("editBook", b.id);
   }
@@ -4377,6 +4394,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (kb2) kb2.scrollTop = 0;
         break;
       case "qKeep": qKeep = !!v; render(); break;
+      case "bKeep": bKeep = !!v; render(); break;
       case "nKeep": nKeep = !!v; render(); break;
       case "wKeep": wKeep = !!v; render(); break;
       case "keepToggle":
@@ -4720,6 +4738,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       finishedAt: readDate("fFinish"),
       rating: (form.rating == null ? null : form.rating),
       starPlus: !!form.starPlus,
+      keep: !!form.keep,
       review: document.getElementById("fReview").value,
       song: document.getElementById("fSong").value.trim(),
       imagine: document.getElementById("fImagine").value,
