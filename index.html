@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.41">
+<meta name="jb-build" content="1.65.42">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -615,9 +615,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .titlekeep input { flex: 1; }
 .titlekeep .keepbtn { flex: none; margin: 0; height: 44px; }
 .keepbtn.on { color: var(--paper); border-color: var(--paper); }
-/* 1.65.41: 책 창 제목 옆 아낌은 평소에 종이색 선, 누르면 칸 안을 종이색으로 채움 */
-.titlekeep .keepbtn { color: var(--paper); border-color: var(--paper); }
-.titlekeep .keepbtn.on { background: var(--paper); color: #22282A; }
+/* 1.65.41~42: 아낌 버튼(책·필사·심필 창)은 평소에 종이색 선, 누르면 칸 안을 종이색으로 채움 */
+.keepbtn { color: var(--paper); border-color: var(--paper); }
+.keepbtn.on { background: var(--paper); color: #22282A; }
 .quote { position: relative; }
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 20px; }
 .photo { padding: 0; border: none; background: none; display: block; }
@@ -1659,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.41"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.42"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
