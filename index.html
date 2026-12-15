@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.45">
+<meta name="jb-build" content="1.65.46">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -209,7 +209,7 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 .meta { font-size: 10.5px; color: var(--muted); margin-top: 6px; display: flex; justify-content: flex-start; gap: 9px; flex-wrap: wrap; align-items: center; }
 .meta .st { color: var(--muted); }
 .meta .st.done { color: var(--lemon); }
-.meta .st.reading { color: var(--paper); }
+.meta .st.reading { color: var(--muted); } /* 1.65.46: 제목·지은이와 한 덩어리로 보여서 날짜와 같은 색으로 */
 .meta .st.paused { color: var(--muted); }
 
 .quote { font-family: 'BookkMyungjo','Gowun Batang','AppleMyungjo','Batang',serif; background: var(--paper); color: #22282A; border-radius: 1px; padding: 13px 14px 11px; margin-bottom: 11px; box-shadow: 0 5px 18px rgba(0,0,0,0.32); text-align: left; width: 100%; display: block; }
@@ -1659,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.45"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.46"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
