@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.40">
+<meta name="jb-build" content="1.65.41">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -615,6 +615,9 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .titlekeep input { flex: 1; }
 .titlekeep .keepbtn { flex: none; margin: 0; height: 44px; }
 .keepbtn.on { color: var(--paper); border-color: var(--paper); }
+/* 1.65.41: 책 창 제목 옆 아낌은 평소에 종이색 선, 누르면 칸 안을 종이색으로 채움 */
+.titlekeep .keepbtn { color: var(--paper); border-color: var(--paper); }
+.titlekeep .keepbtn.on { background: var(--paper); color: #22282A; }
 .quote { position: relative; }
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 20px; }
 .photo { padding: 0; border: none; background: none; display: block; }
@@ -1656,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.40"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.41"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2617,9 +2620,20 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   function draftsSet(o) {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(o)); } catch (e) {}
   }
-  function draftDrop(kind) {
+  function draftDrop(kind, dropForm) {
     var d = draftsGet();
-    if (d[kind]) { delete d[kind]; draftsSet(d); }
+    if (d[kind]) { draftPhotoClean(d[kind].photos, dropForm ? [] : (form && form.photos) || []); delete d[kind]; draftsSet(d); }
+  }
+  // 임시 저장 사진(1.65.41): 사진 데이터는 사진 서랍(IndexedDB)에 pid 그대로 넣어 두고, 임시 저장에는 pid 목록만.
+  // 임시 저장을 버리거나 바꿀 때, 저장된 글에도 지금 쓰는 창에도 안 쓰이는 사진은 서랍에서 지움
+  function draftPhotoClean(pids, keep) {
+    if (!pids || !pids.length) return;
+    var used = {};
+    (keep || []).forEach(function (x) { used[x] = 1; });
+    ["books", "quotes", "notes"].forEach(function (k) {
+      (state[k] || []).forEach(function (it) { (it.photos || []).forEach(function (x) { used[x] = 1; }); });
+    });
+    pids.forEach(function (pid) { if (!used[pid]) drawStoreDel(pid); });
   }
   function val(id) {
     var el = document.getElementById(id);
@@ -2637,14 +2651,16 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (kind === "quote") return {
       id: form.id || null, text: htmlToBold(document.getElementById("qText")),
       where: val("qWhere"), page: val("qPage"), note: val("qNote"),
-      tags: val("qTags"), date: readDate("qDate")
+      tags: val("qTags"), date: readDate("qDate"),
+      photos: (form.photos || []).slice(), photoGroup: groupOf(form.photos, form.photoGroup) || null
     };
     if (kind === "word") return {
       id: form.id || null, word: val("wWord"), mean: val("wMean"), where: val("wWhere")
     };
     if (kind === "note") return {
       id: form.id || null, text: htmlToBold(document.getElementById("nText")),
-      where: val("nWhere"), tags: val("nTags"), draw: form.draw || ""
+      where: val("nWhere"), tags: val("nTags"), draw: form.draw || "",
+      photos: (form.photos || []).slice(), photoGroup: groupOf(form.photos, form.photoGroup) || null
     };
     return {
       id: form.id || null, title: val("fTitle"), author: val("fAuthor"),
@@ -2672,6 +2688,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (el) el.value = [d.where, d.page, d.note, d.tags][i] || "";
       });
       var qd = document.getElementById("qDate"); if (qd && d.date) qd.value = dateLabel(d.date);
+      draftPhotosBack(d);
     } else if (kind === "word") {
       [["wWord", d.word], ["wMean", d.mean], ["wWhere", d.where]].forEach(function (pr) {
         var el = document.getElementById(pr[0]); if (el) el.value = pr[1] || "";
@@ -2681,6 +2698,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       var nw = document.getElementById("nWhere"); if (nw) nw.value = d.where || "";
       var nt = document.getElementById("nTags"); if (nt) nt.value = d.tags || "";
       if (d.draw) { form.draw = d.draw; drawInit(); }
+      draftPhotosBack(d);
     } else {
       [["fTitle", d.title], ["fAuthor", d.author], ["fReview", d.review],
        ["fSong", d.song], ["fImagine", d.imagine], ["fTags", d.tags]].forEach(function (pr) {
@@ -2692,6 +2710,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       if (d.cover) { form.cover = d.cover; paintCoverBox(); }
     }
     toast("임시 저장한 것을 불러왔어");
+  }
+  function draftPhotosBack(d) {
+    var ps = (d.photos || []).filter(function (pid) { return drawCache[pid]; });
+    if (!ps.length) return;
+    form.photos = ps;
+    form.photoGroup = d.photoGroup || {};
+    qPhotoRender();
   }
   function restoreDraft(kind) {
     var d = draftsGet()[kind];
@@ -2705,7 +2730,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (mroot.querySelector(".modal.sy-must")) return; // 로그인 창은 못 닫음 (1.65.19)
     if (!pendingClose && draftChanged()) {
       pendingClose = true;
-      pendingSnap = { kind: draftKind, snap: snapForm(draftKind) };
+      pendingSnap = { kind: draftKind, snap: snapForm(draftKind), photoData: form.photoData || {} };
       // 무슨 창인지 쓰던 화면 이름으로 제목을 붙임 (1.65.27). 끄적이기 그림을 건드렸어도 같음 (1.65.29)
       var editing = !!pendingSnap.snap.id;
       var dTitle = ({ quote: editing ? "구절 고치기" : "구절 쓰기", note: editing ? "심필 고치기" : "심필 쓰기",
@@ -4013,15 +4038,22 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       case "ovClose": case "close": requestClose(); break;
       case "draftKeep":
         if (pendingSnap && pendingSnap.kind && pendingSnap.snap) {
-          var all = draftsGet();
-          all[pendingSnap.kind] = pendingSnap.snap;
+          var all = draftsGet(), ns = pendingSnap.snap;
+          // 새로 쓰던 글만 사진을 서랍에 넣어 둠 (고치던 글은 다시 열 때 원래 글이 들어오므로 임시 저장을 안 불러옴)
+          if (!ns.id && ns.photos) ns.photos.forEach(function (pid) {
+            if (pendingSnap.photoData[pid]) drawStorePut(pid, pendingSnap.photoData[pid]);
+          });
+          else ns.photos = [];
+          var old = all[pendingSnap.kind];
+          if (old && old.photos) draftPhotoClean(old.photos, ns.photos || []);
+          all[pendingSnap.kind] = ns;
           draftsSet(all);
         }
         pendingSnap = null; draftBase = null; draftKind = null; pendingClose = false;
         closeModal();
         break;
       case "draftDiscard":
-        if (pendingSnap && pendingSnap.kind) draftDrop(pendingSnap.kind);
+        if (pendingSnap && pendingSnap.kind) draftDrop(pendingSnap.kind, true);
         pendingSnap = null; draftBase = null; draftKind = null; pendingClose = false;
         closeModal();
         break;
