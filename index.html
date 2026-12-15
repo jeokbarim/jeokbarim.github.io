@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.42">
+<meta name="jb-build" content="1.65.43">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1659,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.42"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.43"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -2099,7 +2099,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   }
   function devPanel() {
     var h = '<div class="devbody">';
-    h += '<button class="devbtn" data-act="saveSelf">파일 내려받기 (.html)</button>';
+    h += '<button class="devbtn" data-act="saveSelf">.html 내려받기</button>';
     h += '<button class="devbtn" data-act="goFlow">흐름 탭</button>';
     h += '<button class="devbtn" data-act="fillSample">예시 채우기</button>';
     if (sampleUndo) h += '<button class="devbtn" data-act="undoSample">예시 지우기</button>';
@@ -2120,7 +2120,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       h += "</div>";
     }
 
-    h += '<div style="font-size:11px;color:#4E6A67;letter-spacing:.1em;margin-top:8px;text-align:right">적바림 버전 ' + BUILD + "</div>";
+    h += '<div style="font-size:11px;color:#4E6A67;letter-spacing:.1em;margin-top:8px;text-align:right">버전 ' + BUILD + "</div>";
 
     var bBooks = bytesOf(state.books), bQuotes = bytesOf(state.quotes), bNotes = bytesOf(state.notes);
     var bTotal = bBooks + bQuotes + bNotes;
