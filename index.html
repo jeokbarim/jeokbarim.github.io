@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.44">
+<meta name="jb-build" content="1.65.45">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -175,7 +175,7 @@ select { -webkit-appearance: none; appearance: none; background-image: none; }
 /* 표지 (1.61.0) */
 .book.hascover { display: flex; gap: 12px; align-items: flex-start; }
 .book .book-body { flex: 1; min-width: 0; }
-.cover-s { flex: none; width: 46px; height: 67px; object-fit: cover; border-radius: 2px; background: var(--line); }
+.cover-s { flex: none; width: 46px; height: auto; aspect-ratio: auto 46 / 67; border-radius: 2px; background: var(--line); } /* 1.65.45: 잘라 맞추지 않고 표지 원래 비율 그대로 (불러오기 전엔 46:67 자리) */
 .cover-l { display: block; width: 120px; height: auto; border-radius: 2px; margin: -4px 0 14px; background: var(--line); }
 .bkwrap { position: relative; }
 .cover-row { display: flex; gap: 14px; align-items: flex-start; margin: -4px 0 14px; }
@@ -1659,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.44"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.45"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
