@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.38">
+<meta name="jb-build" content="1.65.39">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -1429,8 +1429,13 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     // 순서 주의: 따옴표를 먼저 굽고 나서 span을 심는다.
     // span을 먼저 심으면 class="indent"의 따옴표까지 곡선으로 바뀌어 클래스가 깨짐.
     // 줄 맨 앞 공백이 진하게/밑줄 표시 안쪽에 갇히면 들여쓰기가 사라지므로 밖으로 빼냄
+    // 1.65.39: 줄 맨 앞의 보이지 않는 글자(폭 없는 공백 등)는 지우고, 넓은 공백·붙는 공백(nbsp) 같은
+    // 여러 공백도 보통 스페이스로 맞춤. 그래야 모든 줄이 똑같이 한 칸(1em)씩 들여써짐
     var src = String(v == null ? "" : v)
-      .replace(/^(\*\*|__|_)+([ \t]+)/gm, function (m, _a, sp) { return sp + m.slice(0, m.length - sp.length); });
+      .replace(/^[ \t\u00a0\u1680\u2000-\u200d\u202f\u205f\u2060\u3000\ufeff]+/gm, function (m) {
+        return m.replace(/[\u200b-\u200d\u2060\ufeff]/g, "").replace(/[^\t]/g, " ");
+      })
+      .replace(/^((?:\*\*|__|_|\{\{|\[\[|\^\^)+)([ \t]+)/gm, function (m, mk, sp) { return sp + mk; });
     var out = esc(src);
     // 곧은 따옴표를 곡선 따옴표로 (여는 자리 / 닫는 자리 판단)
     out = out.replace(/&quot;/g, "\u0022").replace(/&#39;/g, "\u0027");
@@ -1648,7 +1653,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.38"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.39"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
