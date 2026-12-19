@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.48">
+<meta name="jb-build" content="1.65.49">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -445,7 +445,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .taglist::-webkit-scrollbar { display: none; }
 .tagpick { flex: 0 0 auto; white-space: nowrap; font-size: 13px; color: var(--paper);
   background: none; border: 1px solid var(--line); border-radius: 2px; padding: 7px 12px; }
-.draw-head { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--paper); padding: 0; border: none; background: none; margin: 2px 0 10px; text-decoration: underline; text-underline-offset: 4px; }
+.draw-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 13px; font-size: 14px; color: var(--paper); background: transparent; border: 1px solid var(--paper); border-radius: 2px; margin: 0 0 13px; text-align: left; } /* 종이색 선·글자 상자, 왼쪽 연필 (1.65.49) */
+.draw-head .dh-pen { display: inline-flex; }
+.draw-head .chev { margin-left: auto; }
+.draw-head.up { margin-bottom: 8px; }
 .draw-head .chev { display: block; width: 9px; height: 7px; background-color: var(--paper);
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7'><path d='M0.6 1.2 L4.5 5.4 L8.4 1.2' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center/contain;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7'><path d='M0.6 1.2 L4.5 5.4 L8.4 1.2' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center/contain;
@@ -472,7 +475,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .book-draw-wrap { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
 .book-draw-wrap .book-draw { cursor: zoom-in; }
 .bd-tools { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 2px; }
-.bd-tools .ncm-e, .bd-tools .bd-del { margin: 0; padding: 6px; color: #22282A; opacity: .55; display: inline-flex; align-items: center; }
+.bd-tools .ncm-e, .bd-tools .bd-save, .bd-tools .bd-del { background: none; border: none; margin: 0; padding: 6px; color: #22282A; opacity: .55; display: inline-flex; align-items: center; }
 .bd-tools .bd-del.armed { opacity: 1; color: #C0503C; font-size: 12px; font-weight: 700; }
 .coverzoom.drawzoom { padding-left: 12px; padding-right: 12px; background: #0C2427; } /* 그림 크게 볼 땐 둘레를 기본 청록색으로 꽉 (1.65.48) */
 .coverzoom.drawzoom img { width: 100%; height: auto; max-width: 600px; max-height: 100%; aspect-ratio: 1 / 1; border-radius: 2px; }
@@ -1668,7 +1671,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.48"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.49"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3183,7 +3186,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     return /^#[0-9a-fA-F]{6}$/.test(c) ? c : "";
   }
   function drawPanelHtml() {
-    var h = '<button type="button" class="draw-head" id="drawHead" data-act="toggleDraw">한 장 끄적이기<span class="chev"></span></button>';
+    var h = '<button type="button" class="draw-head" id="drawHead" data-act="toggleDraw"><span class="dh-pen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>한 장 끄적이기<span class="chev"></span></button>';
     h += '<div class="drawpanel" id="drawPanel" hidden><canvas id="drawCv"></canvas>' +
       '<div class="dw-row" id="dwColors">' +
       DRAW_COLORS.map(function (c) {
@@ -3237,10 +3240,10 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '"' + (form.rating === 5 ? "" : " disabled") +
       ' data-act="toggleStarPlus">특별히 더 좋았다면 +★</button></div></div>';
     h += '<div class="f"><label>감상</label><textarea id="fReview" rows="5">' + esc(b ? b.review : "") + "</textarea></div>";
+    h += drawPanelHtml(); // 한 장 끄적이기는 감상 바로 밑 (1.65.49)
     h += '<div class="f"><label>어울리는 노래</label><input id="fSong" value="' + esc(b && b.song ? b.song : "") + '"></div>';
     h += '<div class="f"><label>내가 주인공이라면?</label><textarea id="fImagine" rows="2">' + esc(b && b.imagine ? b.imagine : "") + "</textarea></div>";
     h += '<div class="f tagwrap"><label>태그 (쉼표로 구분)</label><input id="fTags" autocomplete="off" value="' + esc(b && b.tags ? b.tags.join(", ") : "") + '"></div>';
-    h += drawPanelHtml();
     h += '<button class="save" data-act="saveBook">저장</button>';
     openModal(b ? "책 고치기" : "책 올리기", h);
     bookHits = [];
@@ -3745,6 +3748,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     if (b.drawId && drawCache[b.drawId]) {
       // 끄적인 그림은 가운데. 그림 안 오른쪽 위에 연필(누르면 책 고치기 창이 끄적이기 펼친 채로)과 쓰레기통(두 번 눌러 그림만 지움). 그림을 누르면 화면 가득, 거기엔 아이콘 없음 (1.65.48)
       h += '<div class="extra"><div class="book-draw-wrap"><div class="bd-tools">' +
+        '<button type="button" class="bd-save" data-act="saveBookDraw" data-id="' + b.id + '" aria-label="그림 저장"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>' + // 그림 저장 버튼 대신 연필 옆 아이콘 (1.65.49)
         '<button type="button" class="ncm-e" data-act="editBookDraw" data-id="' + b.id + '" aria-label="그림 고치기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>' +
         '<button type="button" class="ncm-x bd-del" data-act="delBookDraw" data-id="' + b.id + '" aria-label="그림 지우기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button></div>' +
         '<img class="book-draw" data-act="coverZoom" data-v="draw" src="' + drawCache[b.drawId] + '" alt=""></div></div>';
@@ -3772,7 +3776,6 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '<button class="ghost" data-act="quoteFromBook" data-id="' + b.id + '">＋ 구절</button>' +
       '<button class="ghost" data-act="noteFromBook" data-id="' + b.id + '">＋ 심필</button>' +
       '<button class="ghost" data-act="wordFromBook" data-id="' + b.id + '">＋ 단어</button></div>';
-    if (b.drawId && drawCache[b.drawId]) h += '<button class="ghost" data-act="saveBookDraw" data-id="' + b.id + '">그림 저장</button>';
     h += '<button class="ghost" data-act="editBook" data-id="' + b.id + '">책 정보 고치기</button>';
     h += '<button class="del" data-act="delBook" data-id="' + b.id + '">서가에서 지우기</button>';
     if (qs.length + bns.length + bws.length > 3) h += '<button class="scrollBottomBtn" data-act="scrollBottom" aria-label="맨 아래로">↓</button>';
@@ -4557,9 +4560,11 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
           if (dh) dh.classList.toggle("up", !dp.hidden);
           if (!dp.hidden) {
             var mm = mroot.querySelector(".modal");
-            if (mm) setTimeout(function () {
-              try { mm.scrollTo({ top: mm.scrollHeight, behavior: "smooth" }); }
-              catch (e) { mm.scrollTop = mm.scrollHeight; }
+            // 끄적이기가 창 중간(책: 감상 밑)에 있어도 그 머리가 창 위쪽에 오게 내림 (1.65.49)
+            if (mm && dh) setTimeout(function () {
+              var top = mm.scrollTop + dh.getBoundingClientRect().top - mm.getBoundingClientRect().top - 12;
+              try { mm.scrollTo({ top: top, behavior: "smooth" }); }
+              catch (e) { mm.scrollTop = top; }
             }, 30);
           }
         }
