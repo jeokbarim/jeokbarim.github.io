@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.47">
+<meta name="jb-build" content="1.65.48">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -456,6 +456,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .dw-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
 .dw-c { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; padding: 0; box-shadow: inset 0 0 0 1px rgba(34,40,42,0.28); }
 .dw-c.on { border-color: #22282A; }
+.dw-pick { position: relative; overflow: hidden; display: inline-block; cursor: pointer; background: conic-gradient(#E5484D, #F5D90A, #46A758, #0090FF, #8E4EC6, #E5484D); }
+.dw-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: none; padding: 0; cursor: pointer; }
 .dw-s { width: 26px; height: 26px; border: none; background: none; display: flex; align-items: center; justify-content: center; padding: 0; }
 .dw-s i { display: block; width: 20px; border-radius: 0; background: #22282A; opacity: .3; }
 .dw-s.on i { opacity: 1; }
@@ -466,7 +468,14 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .dw-t.on { opacity: 1; background: #22282A; color: var(--paper); border-color: #22282A; }
 .dw-tools { flex-wrap: nowrap; gap: 5px; margin-top: 8px; }
 .dw-tools .dw-t { flex: 1 1 0; min-width: 0; padding: 5px 0; text-align: center; white-space: nowrap; }
-.book-draw { width: 100%; max-width: 300px; display: block; border-radius: 2px; }
+.book-draw { width: 100%; max-width: 300px; display: block; border-radius: 2px; margin: 0 auto; }
+.book-draw-wrap { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
+.book-draw-wrap .book-draw { cursor: zoom-in; }
+.bd-tools { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 2px; }
+.bd-tools .ncm-e, .bd-tools .bd-del { margin: 0; padding: 6px; color: #22282A; opacity: .55; display: inline-flex; align-items: center; }
+.bd-tools .bd-del.armed { opacity: 1; color: #C0503C; font-size: 12px; font-weight: 700; }
+.coverzoom.drawzoom { padding-left: 12px; padding-right: 12px; background: #0C2427; } /* 그림 크게 볼 땐 둘레를 기본 청록색으로 꽉 (1.65.48) */
+.coverzoom.drawzoom img { width: 100%; height: auto; max-width: 600px; max-height: 100%; aspect-ratio: 1 / 1; border-radius: 2px; }
 .datewrap { position: relative; }
 .datewrap input[type="text"] { padding-right: 58px; }
 .datewrap input[readonly] { cursor: pointer; }
@@ -1659,7 +1668,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.47"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.48"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3168,13 +3177,22 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     form.draw = "";
   }
 
+  var PICK_KEY = "jeokbarim-pick-color"; // 컬러피커로 마지막에 고른 색 (1.65.48)
+  function pickSaved() {
+    var c = ""; try { c = localStorage.getItem(PICK_KEY) || ""; } catch (e) {}
+    return /^#[0-9a-fA-F]{6}$/.test(c) ? c : "";
+  }
   function drawPanelHtml() {
     var h = '<button type="button" class="draw-head" id="drawHead" data-act="toggleDraw">한 장 끄적이기<span class="chev"></span></button>';
     h += '<div class="drawpanel" id="drawPanel" hidden><canvas id="drawCv"></canvas>' +
       '<div class="dw-row" id="dwColors">' +
       DRAW_COLORS.map(function (c) {
         return '<button type="button" class="dw-c' + (c === DRAW_DEFAULT ? " on" : "") + '" data-act="dwColor" data-v="' + c + '" style="background:' + c + '"></button>';
-      }).join("") + "</div>" +
+      }).join("") +
+      // 색 칸 끝: 컬러피커로 마지막에 고른 색(이 기기에 저장) 한 칸 + 무지개 칸(누르면 기기 컬러피커 input type=color) (1.65.48)
+      (pickSaved() ? '<button type="button" class="dw-c" id="dwSaved" data-act="dwColor" data-v="' + pickSaved() + '" style="background:' + pickSaved() + '"></button>' : "") +
+      '<label class="dw-c dw-pick" id="dwPick" aria-label="다른 색 고르기"><input type="color" id="dwPickIn" value="' + (pickSaved() || "#1A1A1A") + '"></label>' +
+      "</div>" +
       '<div class="dw-row" id="dwPens">' +
       DRAW_SIZES.map(function (s, i) {
         return '<button type="button" class="dw-s' + (i === 1 ? " on" : "") + '" data-act="dwSize" data-v="' + s + '"><i style="height:' + s + 'px"></i></button>';
@@ -3725,13 +3743,16 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         }).join("") + "</div></div>";
     }
     if (b.drawId && drawCache[b.drawId]) {
-      h += '<div class="extra"><img class="book-draw" src="' + drawCache[b.drawId] + '" alt=""></div>';
+      // 끄적인 그림은 가운데. 그림 안 오른쪽 위에 연필(누르면 책 고치기 창이 끄적이기 펼친 채로)과 쓰레기통(두 번 눌러 그림만 지움). 그림을 누르면 화면 가득, 거기엔 아이콘 없음 (1.65.48)
+      h += '<div class="extra"><div class="book-draw-wrap"><div class="bd-tools">' +
+        '<button type="button" class="ncm-e" data-act="editBookDraw" data-id="' + b.id + '" aria-label="그림 고치기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>' +
+        '<button type="button" class="ncm-x bd-del" data-act="delBookDraw" data-id="' + b.id + '" aria-label="그림 지우기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button></div>' +
+        '<img class="book-draw" data-act="coverZoom" data-v="draw" src="' + drawCache[b.drawId] + '" alt=""></div></div>';
     }
     var phs = (b.photos || []).filter(function (x) { return drawCache[x]; });
-    h += '<div class="sec sec-row">사진 <b>' + phs.length + "</b>" +
-      '<label class="addbtn" style="margin-left:auto;cursor:pointer">＋ 사진' +
-      '<input type="file" id="photoIn" accept="image/*" multiple data-book="' + b.id + '" style="display:none"></label></div>';
+    // 서가 사진 기능은 뺌 (1.65.48): 사진 올리기 버튼 없음. 예전에 올린 사진이 있는 책만 그 사진을 보여 줌
     if (phs.length) {
+      h += '<div class="sec sec-row">사진 <b>' + phs.length + "</b></div>";
       h += '<div class="photos">' + phs.map(function (pid) {
         return '<button class="photo" data-act="openPhoto" data-id="' + b.id + '" data-v="' + pid + '">' +
           '<img src="' + drawCache[pid] + '" alt=""></button>';
@@ -4449,7 +4470,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         // 표지를 화면 가득 크게. 아무 데나 누르면 닫힘 (1.65.16)
         if (t.currentSrc || t.src) {
           var cz = document.createElement("div");
-          cz.className = "coverzoom";
+          cz.className = "coverzoom" + (v === "draw" ? " drawzoom" : ""); // 끄적인 그림은 화면 폭 가득 (1.65.48)
           cz.innerHTML = '<img src="' + esc(t.currentSrc || t.src) + '" alt="">';
           cz.addEventListener("click", function (ev) { ev.stopPropagation(); cz.remove(); });
           document.body.appendChild(cz);
@@ -4503,6 +4524,32 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         if (bqBook) bookDetail(bqBook);
         break;
       case "editBook": bookForm(bookOf(id)); backToBook = id; break;
+      case "delBookDraw": {
+        var gb = bookOf(id);
+        if (!gb || !gb.drawId) break;
+        if (!t.dataset.armed) { t.dataset.armed = "1"; t.classList.add("armed"); t.textContent = "지울까?"; break; }
+        drawStoreDel(gb.drawId); gb.drawId = ""; gb.editedAt = new Date().toISOString();
+        persist(); render();
+        var gm = mroot.querySelector(".modal"), gtop = gm ? gm.scrollTop : 0;
+        bookDetail(gb);
+        gm = mroot.querySelector(".modal"); if (gm) gm.scrollTop = gtop;
+        break;
+      }
+      case "editBookDraw":
+        bookForm(bookOf(id)); backToBook = id;
+        var edp = document.getElementById("drawPanel"), edh = document.getElementById("drawHead");
+        if (edp && edp.hidden) {
+          edp.hidden = false;
+          if (edh) edh.classList.add("up");
+          // 책 고치기 창은 60ms 뒤 제목 칸에 포커스를 줌 → 그 뒤에 포커스를 빼고(키보드 안 뜨게) 끄적이기 자리로 내림
+          setTimeout(function () {
+            var ae = document.activeElement;
+            if (ae && ae.id === "fTitle") ae.blur();
+            var emm = mroot.querySelector(".modal"), eh = document.getElementById("drawHead");
+            if (emm && eh) emm.scrollTop += eh.getBoundingClientRect().top - emm.getBoundingClientRect().top - 12;
+          }, 120);
+        }
+        break;
       case "toggleDraw":
         var dp = document.getElementById("drawPanel"), dh = document.getElementById("drawHead");
         if (dp) {
@@ -5181,6 +5228,24 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
   });
   // 책 제목을 치면 잠깐 기다렸다가 카카오 책 검색
   document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "dwPickIn") { // 끄적이기 컬러피커: 고른 색을 저장하고 '고른 색' 칸으로 (1.65.48)
+      var pc = e.target.value;
+      if (!/^#[0-9a-fA-F]{6}$/.test(pc)) return;
+      try { localStorage.setItem(PICK_KEY, pc); } catch (er) {}
+      draw.color = pc; draw.erase = false;
+      var peb = document.getElementById("dwEraseBtn");
+      if (peb) peb.classList.remove("on");
+      var sv = document.getElementById("dwSaved"), pk = document.getElementById("dwPick");
+      if (!sv && pk) {
+        sv = document.createElement("button");
+        sv.type = "button"; sv.className = "dw-c"; sv.id = "dwSaved"; sv.setAttribute("data-act", "dwColor");
+        pk.parentNode.insertBefore(sv, pk);
+      }
+      if (sv) { sv.setAttribute("data-v", pc); sv.style.background = pc; }
+      var pcs = document.getElementById("dwColors");
+      if (pcs) [].forEach.call(pcs.children, function (x) { x.classList.toggle("on", x.id === "dwSaved"); });
+      return;
+    }
     if (!e.target || e.target.id !== "fTitle") return;
     clearTimeout(bookTimer);
     var q = e.target.value;
