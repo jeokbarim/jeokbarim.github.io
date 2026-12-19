@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="jb-build" content="1.65.46">
+<meta name="jb-build" content="1.65.47">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -460,12 +460,12 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
 .dw-s i { display: block; width: 20px; border-radius: 0; background: #22282A; opacity: .3; }
 .dw-s.on i { opacity: 1; }
 .dw-b:disabled { opacity: .35; }
-.dw-b { font-size: 11.5px; color: #22282A; background: none; border: none; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+.dw-b { font-size: 11.5px; color: #22282A; background: none; border: none; padding: 4px 2px; }
+.dw-b.armed { color: #C0503C; font-weight: 700; } /* 모두 지울까? (1.65.47) */
 .dw-t { font-size: 10.5px; color: #22282A; background: none; border: 1px solid rgba(34,40,42,0.3); border-radius: 2px; padding: 4px 7px; opacity: .55; }
 .dw-t.on { opacity: 1; background: #22282A; color: var(--paper); border-color: #22282A; }
-.dw-t + .dw-t { margin-left: -2px; }
-#dwEraseBtn { margin-left: auto; }
-.dw-t { flex: 0 0 auto; }
+.dw-tools { flex-wrap: nowrap; gap: 5px; margin-top: 8px; }
+.dw-tools .dw-t { flex: 1 1 0; min-width: 0; padding: 5px 0; text-align: center; white-space: nowrap; }
 .book-draw { width: 100%; max-width: 300px; display: block; border-radius: 2px; }
 .datewrap { position: relative; }
 .datewrap input[type="text"] { padding-right: 58px; }
@@ -1659,7 +1659,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     devLogs.push({ kind: "log", t: new Date(), msg: msg });
     if (devLogs.length > 120) devLogs.shift();
   }
-  var BUILD = "1.65.46"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
+  var BUILD = "1.65.47"; // 맨 위 <meta name="jb-build">와 같이 올릴 것
   var SEEN_KEY = "jeokbarim-seen-version";
   // 비워 두면 업데이트 안내창이 안 뜸. 다시 띄우려면 문장을 넣으면 됨.
   var CHANGES = [
@@ -3079,6 +3079,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     }
     function begin(e) {
       if (e.cancelable) e.preventDefault();
+      drawClearDisarm(); // 다시 그리기 시작하면 '모두 지울까?'는 원래대로
       pushUndo();
       dotCarry = 0; stitchDone = [];
       drawing = true; last = pt(e);
@@ -3146,6 +3147,20 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
     syncDrawBtns();
     drawSync();
   }
+  // 모두 지우기: 그린 게 있으면 한 번 누를 때 같은 자리에 빨간 '모두 지울까?'로 바뀌고, 한 번 더 누르면 지움 (1.65.47)
+  function drawClearDisarm() {
+    var c = document.querySelector('[data-act="dwClear"]');
+    if (c && c.dataset.armed) { delete c.dataset.armed; c.classList.remove("armed"); c.textContent = "모두 지우기"; }
+  }
+  function drawClearAsk(t) {
+    if (!draw.ctx) return;
+    if (form.draw && !t.dataset.armed) {
+      t.dataset.armed = "1"; t.classList.add("armed"); t.textContent = "모두 지울까?";
+      return;
+    }
+    drawClearDisarm();
+    drawClear();
+  }
   function drawClear() {
     if (!draw.ctx) return;
     pushUndo();
@@ -3163,7 +3178,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '<div class="dw-row" id="dwPens">' +
       DRAW_SIZES.map(function (s, i) {
         return '<button type="button" class="dw-s' + (i === 1 ? " on" : "") + '" data-act="dwSize" data-v="' + s + '"><i style="height:' + s + 'px"></i></button>';
-      }).join("") +
+      }).join("") + "</div>" +
+      '<div class="dw-row dw-tools">' + // 도구 여섯 개는 굵기 견본 아래 한 줄에 같은 너비로 (1.65.47)
       '<button type="button" class="dw-t on" data-act="dwPen" data-v="plain">펜</button>' +
       '<button type="button" class="dw-t" data-act="dwPen" data-v="crayon">크레파스</button>' +
       '<button type="button" class="dw-t" data-act="dwPen" data-v="dot">도트</button>' +
@@ -3174,7 +3190,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
       '<div class="dw-row">' +
       '<button type="button" class="dw-b" data-act="dwUndo">되돌리기</button>' +
       '<button type="button" class="dw-b" data-act="dwRedo" style="margin-left:9px">다시 실행</button>' +
-      '<button type="button" class="dw-b" data-act="dwClear" style="margin-left:auto">전체 지우기</button>' +
+      '<button type="button" class="dw-b" data-act="dwClear" style="margin-left:auto">모두 지우기</button>' +
       "</div></div>";
     return h;
   }
@@ -4517,9 +4533,8 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         draw.erase = false;   // 붓을 고르면 지우개는 저절로 꺼짐
         var eb1 = document.getElementById("dwEraseBtn");
         if (eb1) eb1.classList.remove("on");
-        var pr = document.getElementById("dwPens");
-        if (pr) [].forEach.call(pr.children, function (x) {
-          if (x.dataset.act === "dwPen") x.classList.toggle("on", x.dataset.v === draw.pen);
+        [].forEach.call(document.querySelectorAll('[data-act="dwPen"]'), function (x) {
+          x.classList.toggle("on", x.dataset.v === draw.pen);
         });
         break;
       case "dwSize":
@@ -4529,7 +4544,7 @@ body.dropping #app::after { content: "백업 파일을 여기 놓으면 불러�
         break;
       case "dwUndo": drawUndo(); break;
       case "dwRedo": drawRedo(); break;
-      case "dwClear": drawClear(); break;
+      case "dwClear": drawClearAsk(t); break;
       case "editQuote": backToQuote = (modalKind === "quote") ? id : null; quoteForm(quoteOf(id)); break;
       case "quoteFromBook": quoteForm(null, id); backToBook = id; backToBookBottom = true; break;
       case "status":
